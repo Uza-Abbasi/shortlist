@@ -1,0 +1,13 @@
+{
+  "name": "shortlist",
+  "version": "0.1.0",
+  "description": "Tailor any Google Docs resume to a job posting with AI suggestions you approve.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
