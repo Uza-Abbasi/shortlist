@@ -5,9 +5,14 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "login": "clasp login",
+    "push": "clasp push"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
   }
 }
