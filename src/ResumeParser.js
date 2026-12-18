@@ -36,3 +36,266 @@ function findDateRange(text) {
   if (season) return { start: season[1], end: null, index: season.index, length: season[0].length };
   return null;
 }
+
+// ---------- Text cleanup ----------
+
+const ZERO_WIDTH_RE = /[\u200B-\u200D\u2060\uFEFF]/g;
+const SOFT_BREAK_RE = /[\r\n\v\f\u2028\u2029]/g;
+const TYPED_MARKER_RE = /^[•\-–*·▪]\s+/;
+
+// Removes zero-width characters (Google's templates contain them) and turns
+// soft line breaks into spaces.
+function cleanText_(text) {
+  return String(text || '').replace(ZERO_WIDTH_RE, '').replace(SOFT_BREAK_RE, ' ').trim();
+}
+
+// Decoration lines ("ㅡ" in the Swiss template is a Hangul letter used as a
+// dash) count as empty, like blank lines.
+const DECORATION_RE = /^[\s\p{P}\p{S}\u3161\u3163\u2500-\u257F]*$/u;
+
+function hasContent_(text) {
+  return /[\p{L}\p{N}]/u.test(text) && !DECORATION_RE.test(text);
+}
+
+function wordCount_(text) {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * The key that saved per-job choices (Always keep, Not a job) are matched by.
+ * Ignores case, spacing, punctuation, dash style and dates, so editing
+ * "2021 – Present" to "2021 – 2026" keeps the choice.
+ */
+function normalizeHeader(text) {
+  let s = cleanText_(text);
+  for (let m = findDateRange(s); m; m = findDateRange(s)) {
+    s = s.slice(0, m.index) + ' ' + s.slice(m.index + m.length);
+  }
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+// ---------- Section names ----------
+
+// Bold Normal lines made only of these words count as section headings
+// (design §6.1). At least one word must be a head word.
+const SECTION_HEADS = ['experience', 'employment', 'education', 'skills', 'projects', 'summary', 'profile',
+  'awards', 'honors', 'honours', 'certifications', 'certificates', 'licenses', 'licences', 'languages',
+  'volunteer', 'volunteering', 'leadership', 'publications', 'interests'];
+const SECTION_MODIFIERS = ['work', 'professional', 'relevant', 'history', 'technical', 'career', 'additional'];
+// Jobs under these sections start as Not a job.
+const NOT_A_JOB_SECTIONS = ['education', 'certifications', 'certification', 'certificates', 'licenses',
+  'license', 'licences', 'awards', 'award', 'honors', 'honours', 'languages', 'skills'];
+
+function sectionWords_(text) {
+  return text.toLowerCase().replace(/:\s*$/, '').split(/[^\p{L}]+/u).filter((w) => w && w !== 'and');
+}
+
+function isSectionName_(text) {
+  const words = sectionWords_(text);
+  return wordCount_(text) <= 4 && words.length > 0 &&
+    words.every((w) => SECTION_HEADS.includes(w) || SECTION_MODIFIERS.includes(w)) &&
+    words.some((w) => SECTION_HEADS.includes(w));
+}
+
+function isNotAJobSection_(text) {
+  return sectionWords_(text || '').some((w) => NOT_A_JOB_SECTIONS.includes(w));
+}
+
+// ---------- Parser ----------
+
+/**
+ * Groups the reader's lines into jobs, labels and bullets (design §6.1).
+ * @param {Array<{i, type, text, heading, container, inlineFormatting}>} lines
+ * @param {{locked?: string[], ignored?: string[], included?: string[]}} prefs  header keys
+ * @return {{jobs: Array, ignored: Array<{header, key, auto}>}}
+ */
+function parseResume(lines, prefs) {
+  prefs = prefs || {};
+  const locked = prefs.locked || [];
+  const ignoredKeys = prefs.ignored || [];
+  const included = prefs.included || [];
+  const info = classifyLines_(lines);
+  const n = info.length;
+  const claimed = new Array(n).fill(false);
+
+  // 1. Each anchor (date line) collects its header lines.
+  const drafts = [];
+  let section = '';
+  for (let a = 0; a < n; a++) {
+    if (info[a].section) section = info[a].text;
+    if (!info[a].anchor) continue;
+
+    const before = [];
+    for (let k = a - 1; k >= 0; k--) {
+      if (info[k].empty) continue;
+      if (claimed[k] || !info[k].headerLike) break;
+      before.unshift(k);
+    }
+
+    let stop = a + 1;
+    while (stop < n && !info[stop].section && !info[stop].anchor) stop++;
+    let firstList = -1;
+    for (let k = a + 1; k < stop; k++) if (info[k].list) { firstList = k; break; }
+
+    const after = [];
+    if (firstList !== -1) {
+      // Every non-list line between the date and the first bullet is header.
+      for (let k = a + 1; k < firstList; k++) if (!info[k].empty) after.push(k);
+    } else {
+      // No bullets: take heading-styled lines, plus one short line when the
+      // header has nothing before the date (the company line in "date first").
+      let plainTaken = 0;
+      for (let k = a + 1; k < stop; k++) {
+        if (info[k].empty) continue;
+        if (!info[k].headerLike) break;
+        if (info[k].styled) { after.push(k); continue; }
+        if (before.length === 0 && plainTaken === 0) { after.push(k); plainTaken++; continue; }
+        break;
+      }
+    }
+
+    const headerLines = before.concat([a], after);
+    headerLines.forEach((k) => { claimed[k] = true; });
+    drafts.push({ headerLines, isListJob: firstList !== -1, section });
+  }
+
+  // 2. Bodies run from the header to the next claimed line or section.
+  const jobs = [];
+  const ignored = [];
+  drafts.forEach((d) => {
+    const last = d.headerLines[d.headerLines.length - 1];
+    const body = [];
+    for (let k = last + 1; k < n && !info[k].section && !claimed[k]; k++) {
+      if (!info[k].empty) body.push(k);
+    }
+
+    const bullets = [];
+    const labels = [];
+    if (d.isListJob) {
+      const lastList = body.filter((k) => info[k].list).pop();
+      let label = null;
+      body.filter((k) => k <= lastList).forEach((k) => {
+        if (info[k].list) {
+          bullets.push(makeBullet_(info[k], ''));
+          if (label) label.members.push(bullets.length - 1);
+        } else {
+          label = { k, i: info[k].i, text: info[k].text, members: [] };
+          labels.push(label);
+        }
+      });
+    } else {
+      body.forEach((k) => {
+        const m = TYPED_MARKER_RE.exec(info[k].text);
+        bullets.push(makeBullet_(info[k], m ? m[0] : ''));
+      });
+    }
+
+    const header = d.headerLines.map((k) => info[k].text).join(' · ');
+    const key = normalizeHeader(header);
+    if (ignoredKeys.includes(key)) {
+      ignored.push({ header, key, auto: false });
+      return;
+    }
+    if (isNotAJobSection_(d.section) && !included.includes(key)) {
+      ignored.push({ header, key, auto: true });
+      return;
+    }
+
+    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k));
+    const containers = new Set(own.map((k) => info[k].container));
+    const lastLine = Math.max.apply(null, own);
+    const next = info[lastLine + 1];
+    jobs.push({
+      header,
+      key,
+      locked: locked.includes(key),
+      removable: containers.size === 1,
+      headerLines: d.headerLines.map((k) => info[k].i),
+      labels,
+      bullets,
+      trailingBlank: next && next.blank && next.container === info[lastLine].container ? next.i : null,
+    });
+  });
+
+  // 3. Positional IDs, assigned on every scan.
+  return {
+    jobs: jobs.map((job, j) => {
+      const id = 'J' + (j + 1);
+      const bullets = job.bullets.map((b, m) => ({
+        id: id + '.B' + (m + 1), text: b.text, marker: b.marker, i: b.i, hasInlineFormatting: b.hasInlineFormatting,
+      }));
+      return Object.assign({}, job, {
+        id,
+        bullets,
+        labels: job.labels.map((l) => ({ i: l.i, text: l.text, bulletIds: l.members.map((m) => bullets[m].id) })),
+      });
+    }),
+    ignored,
+  };
+}
+
+function makeBullet_(line, marker) {
+  return {
+    k: line.k,
+    text: line.text.slice(marker.length),
+    marker,
+    i: line.i,
+    hasInlineFormatting: !!line.inlineFormatting,
+  };
+}
+
+// Works out what each line is: empty, list item, job anchor (date line),
+// section heading, or a line that could be part of a job header.
+function classifyLines_(lines) {
+  const info = lines.map((l, k) => {
+    const text = cleanText_(l.text);
+    const list = l.type === 'listItem';
+    const heading = l.heading || 'NORMAL';
+    const marker = !list && TYPED_MARKER_RE.test(text);
+    const empty = !hasContent_(text);
+    const titleLike = heading === 'TITLE' || heading === 'SUBTITLE';
+    return {
+      k,
+      i: l.i === undefined ? k : l.i,
+      text,
+      list,
+      heading,
+      level: (/^HEADING([1-6])$/.exec(heading) || [])[1] || null,
+      styled: heading !== 'NORMAL',
+      titleLike,
+      marker,
+      empty,
+      blank: text === '',
+      container: l.container,
+      inlineFormatting: l.inlineFormatting,
+      anchor: !list && !empty && !marker && !titleLike && !!findDateRange(text) &&
+        (heading !== 'NORMAL' || wordCount_(text) <= 12),
+    };
+  });
+
+  // Section style: the shallowest heading level used on two or more lines,
+  // not counting date lines or lines right next to one (job headers).
+  const counts = {};
+  info.forEach((x, k) => {
+    if (!x.level || x.empty || x.list || findDateRange(x.text)) return;
+    if (nextToAnchor_(info, k)) return;
+    counts[x.level] = (counts[x.level] || 0) + 1;
+  });
+  const sectionLevel = Object.keys(counts).filter((lv) => counts[lv] >= 2).sort()[0] || null;
+
+  info.forEach((x) => {
+    x.section = !x.list && !x.empty && !x.anchor &&
+      (x.titleLike || (sectionLevel !== null && x.level === sectionLevel) || isSectionName_(x.text));
+    x.headerLike = !x.list && !x.empty && !x.section && !x.anchor && !x.marker &&
+      (x.styled || (wordCount_(x.text) <= 8 && !/\.$/.test(x.text)));
+  });
+  return info;
+}
+
+function nextToAnchor_(info, k) {
+  let before = false;
+  let after = false;
+  for (let j = k - 1; j >= 0; j--) if (!info[j].empty) { before = info[j].anchor; break; }
+  for (let j = k + 1; j < info.length; j++) if (!info[j].empty) { after = info[j].anchor; break; }
+  return before || after;
+}
