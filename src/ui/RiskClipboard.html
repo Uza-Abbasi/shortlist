@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 14px; padding: 0 12px; }
+      button { margin: 4px 0; }
+      .out { color: #555; margin-left: 8px; }
+      textarea { width: 100%; height: 56px; }
+    </style>
+  </head>
+  <body>
+    <p><b>A.</b> Copy automatically (browser clipboard API)</p>
+    <button onclick="copyA()">Copy A</button><span id="a" class="out"></span>
+
+    <p><b>B.</b> Copy from a selected box (older method)</p>
+    <textarea id="boxB" readonly>Shortlist copy test B</textarea>
+    <button onclick="copyB()">Copy B</button><span id="b" class="out"></span>
+
+    <p><b>After each button:</b> click in the box below and press Cmd+V (Ctrl+V on Windows).</p>
+    <textarea id="paste" placeholder="Paste here"></textarea>
+
+    <script>
+      function copyA() {
+        const out = document.getElementById('a');
+        if (!navigator.clipboard) {
+          out.textContent = 'Not available in this window';
+          return;
+        }
+        navigator.clipboard.writeText('Shortlist copy test A').then(
+          function () { out.textContent = 'Says it worked'; },
+          function (e) { out.textContent = 'Blocked: ' + e.message; }
+        );
+      }
+
+      function copyB() {
+        const box = document.getElementById('boxB');
+        box.focus();
+        box.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.getElementById('b').textContent = ok ? 'Says it worked' : 'Blocked';
+      }
+    </script>
+  </body>
+</html>

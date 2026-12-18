@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 14px; padding: 0 12px; }
+      textarea { width: 100%; height: 400px; font-family: monospace; font-size: 12px; }
+      .out { color: #555; margin-left: 8px; }
+    </style>
+  </head>
+  <body>
+    <p>Copy everything below and paste it into the chat with Claude.</p>
+    <button onclick="copyAll()">Copy all</button><span id="out" class="out"></span>
+    <textarea id="text" readonly><?= text ?></textarea>
+    <script>
+      function copyAll() {
+        const box = document.getElementById('text');
+        const out = document.getElementById('out');
+        box.focus();
+        box.select();
+        function fallback() {
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          out.textContent = ok ? 'Copied' : 'Press Cmd+C (Ctrl+C) now';
+        }
+        if (!navigator.clipboard) return fallback();
+        navigator.clipboard.writeText(box.value).then(function () { out.textContent = 'Copied'; }, fallback);
+      }
+    </script>
+  </body>
+</html>
