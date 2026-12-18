@@ -202,6 +202,11 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 
 ## Phase 3 — Google parts and screens
 
+### T3.0 Permission check (`Main.js`)
+- Google's consent screen has a checkbox per permission, so someone can grant only some (confirmed in T0.2).
+- Every menu action first confirms all manifest permissions were granted. If any are missing, it asks for them again. Use Apps Script's granular-consent API (`ScriptApp.requireAllScopes`); check its current docs before building on it.
+- **Check in Docs:** remove Shortlist (dev)'s access at myaccount.google.com/permissions, click a menu item, grant only some permissions, and confirm Shortlist asks again.
+
 ### T3.1 Settings (`Settings.js`, `ui/Settings.html`, `ui/Styles.html`)
 - **Stored in `UserProperties`:**
   - resume ID

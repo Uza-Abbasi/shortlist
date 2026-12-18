@@ -59,11 +59,13 @@
 3. **Allow access (one time).** Nothing has to be turned on beforehand, and the code editor never opens. The Shortlist menu appears as soon as the copied doc opens. The first time the user clicks a menu item, Google asks for permission:
    - *Authorization required* → choose your Google account
    - *Google hasn't verified this app* → *Advanced* → *Go to Shortlist (unsafe)*
-   - The permission list → *Allow*. The list covers:
+   - The permission list → tick **Select all** → *Continue*. Each permission has its own checkbox, all unticked to start (confirmed on 2026-12-18). The list covers:
      - viewing and editing Google Docs
      - Drive files, to make the copy and the PDF
-     - showing pop-up windows
+     - "Display and run third-party web content in prompts and sidebars", which is Shortlist's own pop-up windows
      - connecting to an external service, which is used only in Gemini mode but is asked for up front, because Google requests all permissions at once
+   - The "unverified" warning names the script's developer. For people who copy Shortlist, that's their own email address, because the copied script belongs to them.
+   - If someone skips a checkbox, every Shortlist menu action first checks that all permissions were granted. If any are missing, it asks for them again instead of failing partway through.
 
    The README shows a screenshot of each screen and explains each permission in plain words. Its troubleshooting section covers two known blockers:
    - **Work or school Google accounts** whose admin blocks unverified scripts. Fix: use a personal Gmail account.
