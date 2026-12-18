@@ -151,11 +151,11 @@ test('heading-styled job and date lines are not sections (Heading 1 is the secti
   assert.deepEqual(model.jobs.map((j) => j.header), ['Acme — Analyst · 2020 – 2022', 'Globex — Intern · Summer 2019']);
 });
 
-test('a section heading ends the job before it', () => {
+test('a section heading ends the job before it, even between bullets when it names a section like Skills', () => {
   const model = parse([
     P('Acme — Analyst'), P('2020 – 2022'), LI('Built models'),
-    P('Projects:'),
-    LI('Side project bullet'),
+    P('Skills:'),
+    LI('Excel, SQL'),
   ]);
   assert.equal(model.jobs[0].bullets.length, 1);
   assert.deepEqual(model.jobs[0].labels, []);
@@ -304,4 +304,46 @@ test('normalizeHeader is stable across spacing, dashes, punctuation, case and da
   assert.equal(normalizeHeader('Northwind Homes - Strategy &  Operations Analyst · Red Bank, NJ · 2021 - 2026'), key);
   assert.equal(normalizeHeader('NORTHWIND HOMES – Strategy & Operations Analyst | Red Bank NJ | Jun 2021 – Present'), key);
   assert.equal(normalizeHeader('Northwind\u200b Homes — Strategy & Operations Analyst · Red Bank, NJ'), key);
+});
+
+// ---------- Phase 2 review fixes: section names ----------
+
+function withSection(name) {
+  return parseResume(number([
+    P('Acme Corp — Analyst'), P('2020 – 2022'), LI('Built the monthly report'),
+    P(name),
+    P('Beta Co — Associate'), P('2018 – 2020'), LI('Ran the weekly audit'),
+  ]), {});
+}
+
+test('more common section names end the job before them and never join a header', () => {
+  for (const name of ['Work History', 'Career History', 'Key Skills', 'Core Competencies', 'Education and Training',
+    'Certifications & Training', 'Qualifications', 'Achievements', 'Research/Teaching Experience', 'Internships',
+    'Leadership & Activities', 'Relevant Coursework', 'Affiliations', 'Professional Summary']) {
+    const model = withSection(name);
+    const headers = model.jobs.map((j) => j.header).concat(model.ignored.map((x) => x.header));
+    assert.ok(headers.every((h) => !h.includes(name)), name + ' joined a header: ' + JSON.stringify(headers));
+    assert.equal(model.jobs[0].bullets.length, 1, name);
+  }
+});
+
+test('training, coursework and similar sections start as Not a job; internships and research are jobs', () => {
+  for (const name of ['Education and Training', 'Certifications & Training', 'Relevant Coursework', 'Qualifications', 'Affiliations']) {
+    assert.deepEqual(withSection(name).ignored.map((x) => x.header), ['Beta Co — Associate · 2018 – 2020'], name);
+  }
+  for (const name of ['Work History', 'Internships', 'Research/Teaching Experience', 'Leadership & Activities']) {
+    assert.equal(withSection(name).jobs.length, 2, name);
+  }
+});
+
+test('a section-like line ending in a colon between two bullets is a label ("Projects:", "Key achievements:")', () => {
+  const model = parseResume(number([
+    P('Acme Corp — Analyst'), P('2020 – 2022'), LI('Built the monthly report'),
+    P('Projects:'), LI('Ran the pricing study'), LI('Led the vendor review'),
+    P('Key achievements:'), LI('Cut costs 10%'),
+    P('SKILLS'), LI('Excel'), LI('SQL'),
+  ]), {});
+  assert.equal(model.jobs.length, 1);
+  assert.equal(model.jobs[0].bullets.length, 4);
+  assert.deepEqual(model.jobs[0].labels.map((l) => l.text), ['Projects:', 'Key achievements:']);
 });

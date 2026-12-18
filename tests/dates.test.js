@@ -84,3 +84,39 @@ test('single years and other numbers are not date ranges', () => {
 function pick(m) {
   return { start: m.start, end: m.end };
 }
+
+// ---------- Phase 2 review fixes ----------
+
+test('a month-only start when the end has the year (internships)', () => {
+  assert.deepEqual(pick(found('Jun – Aug 2019')), { start: 'Jun', end: 'Aug 2019' });
+  assert.deepEqual(pick(found('Contoso Bank · May–Aug 2022')), { start: 'May', end: 'Aug 2022' });
+  assert.deepEqual(pick(found('June to August 2017')), { start: 'June', end: 'August 2017' });
+});
+
+test('more ways to say "present": Pres, To Date, Till Date', () => {
+  assert.deepEqual(pick(found('Jan 2020 - Pres')), { start: 'Jan 2020', end: 'Pres' });
+  assert.deepEqual(pick(found('Jan 2020 - Pres.')), { start: 'Jan 2020', end: 'Pres.' });
+  assert.deepEqual(pick(found('2019 – To Date')), { start: '2019', end: 'To Date' });
+  assert.deepEqual(pick(found('Jan 2020 – Till Date')), { start: 'Jan 2020', end: 'Till Date' });
+  assert.deepEqual(pick(found('2019 to date')), { start: '2019', end: 'to date' });
+});
+
+test('apostrophe years, dotted months and quarters', () => {
+  assert.deepEqual(pick(found("Jun '19 – Aug '21")), { start: "Jun '19", end: "Aug '21" });
+  assert.deepEqual(pick(found('Jun ’19 – Present')), { start: 'Jun ’19', end: 'Present' });
+  assert.deepEqual(pick(found('01.2020 – 03.2022')), { start: '01.2020', end: '03.2022' });
+  assert.deepEqual(pick(found('Q1 2020 – Q3 2021')), { start: 'Q1 2020', end: 'Q3 2021' });
+});
+
+test('dashes that PDFs produce (U+2010, U+2011, U+2212)', () => {
+  assert.deepEqual(pick(found('2018\u20102021')), { start: '2018', end: '2021' });
+  assert.deepEqual(pick(found('2018 \u2011 2021')), { start: '2018', end: '2021' });
+  assert.deepEqual(pick(found('Jan 2020 \u2212 Present')), { start: 'Jan 2020', end: 'Present' });
+});
+
+test('the new formats still ignore ordinary text', () => {
+  for (const text of ['Grew revenue 12.5 – 15.2 million', 'Version 1.2020 release', 'Q3 2020 results',
+    'Scored 3.95 GPA', 'We may – or may not – grow', 'Summary – Aug 2020 plan']) {
+    assert.equal(findDateRange(text), null, text);
+  }
+});

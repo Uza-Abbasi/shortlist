@@ -8,18 +8,31 @@
 const DATE_MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?' +
   '|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const DATE_YEAR = '(?:19|20)\\d{2}';
+const DATE_SHORT_YEAR = "['\u2018\u2019]\\d{2}"; // Jun '19
 const DATE_SEASON = '(?:spring|summer|fall|autumn|winter)';
+// Hyphen, en dash, em dash, and the hyphens and minus sign PDFs produce.
+const DATE_DASH = '[-\u2013\u2014\u2010\u2011\u2212]';
 const DATE_POINT = '(?:' + DATE_MONTH + '\\s+' + DATE_YEAR +
+  '|' + DATE_MONTH + '\\s*' + DATE_SHORT_YEAR +
   '|' + DATE_SEASON + '\\s+' + DATE_YEAR +
-  '|(?:0?[1-9]|1[0-2])\\/' + DATE_YEAR +
+  '|q[1-4]\\s+' + DATE_YEAR +
+  '|(?:0?[1-9]|1[0-2])[\\/.]' + DATE_YEAR +
   '|' + DATE_YEAR + ')';
-const DATE_OPEN = '(?:present|current|now|today|ongoing)';
+const DATE_OPEN = '(?:present|current|now|today|ongoing|pres\\.?|(?:to|till|until)\\s+date)';
+const DATE_SEP = '\\s*' + DATE_DASH + '\\s*|\\s+to\\s+';
 // Not inside a word, an amount ($2,021) or a longer number run (2015-2017-555).
-const DATE_BEFORE = '(?<![\\w$.,/])(?<!\\d[-–—])';
-const DATE_AFTER = '(?![\\w%/])(?![-–—]\\d)';
+const DATE_BEFORE = '(?<![\\w$.,/])(?<!\\d' + DATE_DASH + ')';
+const DATE_AFTER = '(?![\\w%/])(?!' + DATE_DASH + '\\d)';
 
 const DATE_RANGE_RE = new RegExp(
-  DATE_BEFORE + '(' + DATE_POINT + ')(\\s*[-–—]\\s*|\\s+to\\s+)(' + DATE_POINT + '|' + DATE_OPEN + '|\\d{2})' + DATE_AFTER,
+  DATE_BEFORE + '(' + DATE_POINT + ')(' + DATE_SEP + '|\\s+(?=(?:to|till|until)\\s+date\\b))' +
+  '(' + DATE_POINT + '|' + DATE_OPEN + '|\\d{2})' + DATE_AFTER,
+  'i'
+);
+// "Jun – Aug 2019": the start month shares the end's year.
+const DATE_MONTH_RANGE_RE = new RegExp(
+  DATE_BEFORE + '(' + DATE_MONTH + ')(' + DATE_SEP + ')(' + DATE_MONTH + '(?:\\s+' + DATE_YEAR + '|\\s*' + DATE_SHORT_YEAR + '))' +
+  DATE_AFTER,
   'i'
 );
 const DATE_SEASON_RE = new RegExp(DATE_BEFORE + '(' + DATE_SEASON + '\\s+' + DATE_YEAR + ')' + DATE_AFTER, 'i');
@@ -30,7 +43,7 @@ const DATE_SEASON_RE = new RegExp(DATE_BEFORE + '(' + DATE_SEASON + '\\s+' + DAT
  * @return {{start: string, end: string|null, index: number, length: number}|null}
  */
 function findDateRange(text) {
-  const range = DATE_RANGE_RE.exec(text || '');
+  const range = DATE_RANGE_RE.exec(text || '') || DATE_MONTH_RANGE_RE.exec(text || '');
   if (range) return { start: range[1], end: range[3], index: range.index, length: range[0].length };
   const season = DATE_SEASON_RE.exec(text || '');
   if (season) return { start: season[1], end: null, index: season.index, length: season[0].length };
@@ -76,15 +89,19 @@ function normalizeHeader(text) {
 
 // ---------- Section names ----------
 
-// Bold Normal lines made only of these words count as section headings
-// (design §6.1). At least one word must be a head word.
-const SECTION_HEADS = ['experience', 'employment', 'education', 'skills', 'projects', 'summary', 'profile',
-  'awards', 'honors', 'honours', 'certifications', 'certificates', 'licenses', 'licences', 'languages',
-  'volunteer', 'volunteering', 'leadership', 'publications', 'interests'];
-const SECTION_MODIFIERS = ['work', 'professional', 'relevant', 'history', 'technical', 'career', 'additional'];
+// Short lines made only of these words count as section headings, even in
+// Normal text (design §6.1). At least one word must be a head word.
+const SECTION_HEADS = ['experience', 'employment', 'history', 'education', 'training', 'skills', 'competencies',
+  'qualifications', 'projects', 'summary', 'profile', 'awards', 'honors', 'honours', 'achievements',
+  'accomplishments', 'certifications', 'certificates', 'licenses', 'licences', 'coursework', 'languages',
+  'volunteer', 'volunteering', 'leadership', 'activities', 'publications', 'research', 'teaching',
+  'internships', 'internship', 'affiliations', 'interests'];
+const SECTION_MODIFIERS = ['work', 'professional', 'relevant', 'technical', 'career', 'additional', 'key', 'core',
+  'selected', 'other'];
 // Jobs under these sections start as Not a job.
-const NOT_A_JOB_SECTIONS = ['education', 'certifications', 'certification', 'certificates', 'licenses',
-  'license', 'licences', 'awards', 'award', 'honors', 'honours', 'languages', 'skills'];
+const NOT_A_JOB_SECTIONS = ['education', 'training', 'coursework', 'certifications', 'certification', 'certificates',
+  'licenses', 'license', 'licences', 'awards', 'award', 'honors', 'honours', 'qualifications', 'competencies',
+  'affiliations', 'languages', 'skills'];
 
 function sectionWords_(text) {
   return text.toLowerCase().replace(/:\s*$/, '').split(/[^\p{L}]+/u).filter((w) => w && w !== 'and');
@@ -283,13 +300,26 @@ function classifyLines_(lines) {
   });
   const sectionLevel = Object.keys(counts).filter((lv) => counts[lv] >= 2).sort()[0] || null;
 
-  info.forEach((x) => {
+  info.forEach((x, k) => {
     x.section = !x.list && !x.empty && !x.anchor &&
-      (x.titleLike || (sectionLevel !== null && x.level === sectionLevel) || isSectionName_(x.text));
+      (x.titleLike || (sectionLevel !== null && x.level === sectionLevel) ||
+        (isSectionName_(x.text) && !isListLabel_(info, k)));
     x.headerLike = !x.list && !x.empty && !x.section && !x.anchor && !x.marker &&
       (x.styled || (wordCount_(x.text) <= 8 && !/\.$/.test(x.text)));
   });
   return info;
+}
+
+// "Key projects:" between two bullets is a label inside a job (design §6.1),
+// not a section. "Skills:" or "Education:" there still starts a section, so a
+// skills list never becomes part of the job above it.
+function isListLabel_(info, k) {
+  if (!/:\s*$/.test(info[k].text) || isNotAJobSection_(info[k].text)) return false;
+  let before = false;
+  let after = false;
+  for (let j = k - 1; j >= 0; j--) if (!info[j].empty) { before = info[j].list; break; }
+  for (let j = k + 1; j < info.length; j++) if (!info[j].empty) { after = info[j].list; break; }
+  return before && after;
 }
 
 function nextToAnchor_(info, k) {
