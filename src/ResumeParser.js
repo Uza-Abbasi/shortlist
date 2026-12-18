@@ -54,7 +54,10 @@ function findDateRange(text) {
 
 const ZERO_WIDTH_RE = /[\u200B-\u200D\u2060\uFEFF]/g;
 const SOFT_BREAK_RE = /[\r\n\v\f\u2028\u2029]/g;
-const TYPED_MARKER_RE = /^[•\-–*·▪]\s+/;
+// Typed bullet symbols, including the glyphs Word and PDFs produce.
+const TYPED_MARKER_RE = /^[•\-–*·▪●○◦■□◆◇►▸‣➢➤✓✔\uF0B7\uF0A7]\s+/;
+// Header lines above a job's date line: company, title, location at most.
+const MAX_HEADER_BEFORE = 3;
 
 // Removes zero-width characters (Google's templates contain them) and turns
 // soft line breaks into spaces.
@@ -142,10 +145,10 @@ function parseResume(lines, prefs) {
     if (info[a].section) section = info[a].text;
     if (!info[a].anchor) continue;
 
+    // A blank line ends the header, so the job before keeps its last lines.
     const before = [];
-    for (let k = a - 1; k >= 0; k--) {
-      if (info[k].empty) continue;
-      if (claimed[k] || !info[k].headerLike) break;
+    for (let k = a - 1; k >= 0 && before.length < MAX_HEADER_BEFORE; k--) {
+      if (info[k].empty || claimed[k] || !info[k].headerLike) break;
       before.unshift(k);
     }
 

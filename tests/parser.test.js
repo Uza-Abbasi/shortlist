@@ -347,3 +347,41 @@ test('a section-like line ending in a colon between two bullets is a label ("Pro
   assert.equal(model.jobs[0].bullets.length, 4);
   assert.deepEqual(model.jobs[0].labels.map((l) => l.text), ['Projects:', 'Key achievements:']);
 });
+
+// ---------- Phase 2 review fixes: header lines above the date ----------
+
+test('"●" and other typed bullet glyphs from pasted resumes are bullets, not header lines', () => {
+  const model = parse([
+    P('Acme Corp — Analyst'), P('2020 – 2022'),
+    P('● Built weekly operating reviews'), P('● Coordinated planning for 12 communities'),
+    P('Beta Co — Associate'), P('2018 – 2020'),
+    P('➢ Ran the weekly audit'), P('\uF0B7 Reconciled 4 accounts'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp — Analyst · 2020 – 2022', 'Beta Co — Associate · 2018 – 2020']);
+  assert.deepEqual(model.jobs[0].bullets.map((b) => [b.marker, b.text]),
+    [['● ', 'Built weekly operating reviews'], ['● ', 'Coordinated planning for 12 communities']]);
+  assert.deepEqual(model.jobs[1].bullets.map((b) => b.marker), ['➢ ', '\uF0B7 ']);
+});
+
+test('a blank line ends the header above a date, so short bullets of the job before stay with it', () => {
+  const model = parse([
+    P('Acme Corp — Analyst'), P('2020 – 2022'), P('Built weekly reviews'), P('Ran planning'),
+    P(''),
+    P('Beta Co — Associate'), P('2018 – 2020'), P('Ran the audit'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp — Analyst · 2020 – 2022', 'Beta Co — Associate · 2018 – 2020']);
+  assert.equal(model.jobs[0].bullets.length, 2);
+});
+
+test('the name and an unrecognised heading above the first job are not part of its header', () => {
+  const model = parse([
+    P('JORDAN LEE'), P('Hoboken, NJ'), P(''), P('Professional Background'), P(''),
+    P('Northwind Homes — Analyst'), P('2021 – Present'), LI('Built weekly reviews'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Northwind Homes — Analyst · 2021 – Present']);
+});
+
+test('at most three lines above the date count as header', () => {
+  const model = parse([P('Line A'), P('Northwind Homes'), P('Strategy Analyst'), P('Red Bank, NJ'), P('2021 – Present'), LI('Built reviews')]);
+  assert.equal(model.jobs[0].header, 'Northwind Homes · Strategy Analyst · Red Bank, NJ · 2021 – Present');
+});
