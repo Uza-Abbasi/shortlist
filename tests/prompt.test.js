@@ -110,3 +110,8 @@ test('the fix-up message asks again for only the JSON', () => {
   assert.ok(text.includes('ONLY the JSON'));
   assert.ok(text.includes('REPLY FORMAT'));
 });
+
+test('a level saved as text ("1", as Settings stores it) still gives the bullets-only prompt', () => {
+  assert.equal(prompt({ level: '1' }), prompt({ level: 1 }));
+  assert.equal(prompt({ level: '2' }), prompt({ level: 2 }));
+});

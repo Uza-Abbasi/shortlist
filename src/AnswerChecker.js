@@ -29,7 +29,7 @@ function checkAnswer(replyText, model, opts) {
   const raw = extractReplyJson_(text);
   if (!raw) return { ok: false, reason: 'unreadable' };
 
-  const level = opts && opts.level === 1 ? 1 : 2;
+  const level = opts && Number(opts.level) === 1 ? 1 : 2; // Settings stores it as text
   const notes = ((opts && opts.notes) || []).filter((n) => n && String(n.note || '').trim());
   const jobsById = {};
   const bulletsById = {};

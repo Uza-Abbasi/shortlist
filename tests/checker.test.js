@@ -293,3 +293,11 @@ test('a rewrite that only adds a final period is a keep', () => {
   const b = rewrite('J2.B1', 'Built monthly forecasts for a $300M product line.');
   assert.deepEqual(b, { action: 'keep', text: '', reason: 'Matches posting', flags: [] });
 });
+
+test('a level saved as text ("1", as Settings stores it) still blocks job removals', () => {
+  const r = reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'x' }], cut_first: ['J3'] });
+  const result = check(r, { level: '1' });
+  assert.equal(result.jobs.J3.action, 'keep');
+  assert.deepEqual(result.cutFirst, []);
+  assert.equal(check(r, { level: '2' }).jobs.J3.action, 'remove');
+});

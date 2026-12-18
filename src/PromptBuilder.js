@@ -38,7 +38,7 @@ const PROMPT_RULE_ONLY_JSON = 'Reply with ONLY the JSON below. No other text.';
  * @return {string}
  */
 function buildPrompt(input) {
-  const level = input.level === 1 ? 1 : 2;
+  const level = Number(input.level) === 1 ? 1 : 2; // Settings stores it as text
   const notes = (input.notes || []).filter((n) => n && String(n.note || '').trim());
 
   const rules = PROMPT_RULES_START.concat([PROMPT_RULE_JOBS[level]], PROMPT_RULES_MIDDLE);
