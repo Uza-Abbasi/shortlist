@@ -214,6 +214,22 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 
 ---
 
+## Beta — first GitHub release (decided 2026-12-18)
+
+The user asked for a beta on GitHub sooner rather than later. The beta is the **copy-paste flow working end to end in Google Docs**; the rest of Phase 3 and Phase 4 follows after it.
+
+**In the beta, in this order** (Phase 3 tasks, trimmed):
+1. Push to Google and check the Shortlist menu loads (the smoke test from T3.0).
+2. T3.1 Settings: resume link, default level, file name options with preview, output folder.
+3. T3.2 Reader and scan, with Always keep / Not a job.
+4. T3.3 Tailor screen, copy-paste only: Copy prompt, paste reply, Check reply, fix-up message.
+5. T3.5 Review: job removal, Keep / Rewrite / Remove cards with Accept / Edit / Reject, flags, added-word highlight, warnings, cut-first list. Gaps are shown but read-only.
+6. T3.6 + T3.7 Writer and Generate: rewrites, removals, labels, job removals, PDF, links. No adds.
+7. Whole-beta review by a separate reviewer agent, then fixes.
+8. A short beta README (what works, how to install, known limits). Then, **after asking**: the public "Make a copy" doc (T4.3, needs the user) and the GitHub repo (T4.4).
+
+**After the beta:** Gemini mode (T3.4), gap notes with Update suggestions and Adds, Manual mode, the permission re-check (T3.0), sending Summary, Education and Skills as context (Phase 2 review issue 7: all three chatbots called the degree a gap because the prompt shows only jobs), and Phase 4 polish (setup guide screenshots, demo GIF, manual checklist).
+
 ## Phase 3 — Google parts and screens
 
 **Carried over from the Phase 2 review** (known limits, not yet fixed):
