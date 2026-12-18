@@ -7,6 +7,15 @@
 const REPLY_KEYS = ['jobs', 'bullets', 'add', 'gaps', 'cut_first'];
 const CURLY_DOUBLE_QUOTES_RE = /[\u201C\u201D\u201E\u201F\u2033]/g;
 
+// Numbers as written: optional $, digits with , or ., optional %, K, M or B.
+const NUMBER_TOKEN_RE = /\$?\d+(?:[.,]\d+)*(?:%|[KMB](?![A-Za-z]))?/g;
+// Verbs that claim a bigger role (design §8.6); present tense too, since the
+// AI matches the person's tense.
+const STRONG_ROLE_VERBS = ['led', 'lead', 'owned', 'own', 'managed', 'manage', 'directed', 'direct',
+  'headed', 'head', 'spearheaded', 'spearhead', 'drove', 'drive', 'ran', 'run', 'oversaw', 'oversee',
+  'championed', 'champion'];
+const LONGER_LIMIT = 1.3;
+
 /**
  * @param {string} replyText  the AI's reply, pasted or from Gemini
  * @param {object} model      from parseResume
@@ -57,18 +66,19 @@ function checkAnswer(replyText, model, opts) {
     const original = bulletsById[id].bullet.text;
     const reason = String(s.reason || '').trim();
     let action = String(s.action || '').trim().toLowerCase();
-    let newText = action === 'rewrite' ? cleanSuggestion_(s.text) : '';
+    let newText = action === 'rewrite' ? matchEnding_(cleanSuggestion_(s.text), endsWithPeriod_(original)) : '';
     if (!['keep', 'rewrite', 'remove'].includes(action)) {
       warn('The AI gave bullet ' + id + ' an unknown action ("' + action + '"), so it is kept.');
       action = 'keep';
-    } else if (action === 'rewrite' && !newText) {
+    } else if (action === 'rewrite' && !/[\p{L}\p{N}]/u.test(newText)) {
       warn('The AI suggested rewriting bullet ' + id + ' without new text, so it is kept.');
       action = 'keep';
     } else if (action === 'rewrite' && newText === original) {
       action = 'keep';
     }
     if (action !== 'rewrite') newText = '';
-    result.bullets[id] = { action, text: newText, reason, flags: [] };
+    const bullet = bulletsById[id].bullet;
+    result.bullets[id] = { action, text: newText, reason, flags: action === 'rewrite' ? rewriteFlags_(bullet, newText) : [] };
   });
   Object.keys(bulletsById).forEach((id) => {
     if (!seenBullets[id]) result.bullets[id] = { action: 'keep', text: '', reason: '', flags: ['skipped'] };
@@ -79,9 +89,13 @@ function checkAnswer(replyText, model, opts) {
     if (!notes.length) return;
     const job = idOf_(s && s.job);
     if (!jobsById[job]) return warn('The AI suggested a new bullet for job ' + job + ', which isn\'t in your resume, so it was ignored.');
-    const addText = cleanSuggestion_(s.text);
+    let addText = cleanSuggestion_(s.text);
     if (!addText) return;
-    result.adds.push({ job, text: addText, reason: String(s.reason || '').trim(), flags: [] });
+    const bullets = jobsById[job].bullets;
+    addText = matchEnding_(addText, bullets.filter((b) => endsWithPeriod_(b.text)).length > bullets.length / 2);
+    const source = notes.map((n) => n.note).concat(bullets.map((b) => b.text)).join(' ');
+    const flags = newNumbers_(source, addText) ? ['new-number'] : [];
+    result.adds.push({ job, text: addText, reason: String(s.reason || '').trim(), flags });
   });
 
   // Gaps: up to 5, each with a requirement.
@@ -106,6 +120,43 @@ function checkAnswer(replyText, model, opts) {
   });
 
   return result;
+}
+
+// ---------- Quality checks ----------
+
+// Flags for a rewrite, in a fixed order: new-number, number-changed,
+// stronger-role, longer, formatting.
+function rewriteFlags_(bullet, newText) {
+  const flags = [];
+  if (newNumbers_(bullet.text, newText)) flags.push('new-number');
+  if (newNumbers_(newText, bullet.text)) flags.push('number-changed');
+  if (STRONG_ROLE_VERBS.includes(firstWord_(newText)) && !STRONG_ROLE_VERBS.includes(firstWord_(bullet.text))) {
+    flags.push('stronger-role');
+  }
+  if (newText.length > bullet.text.length * LONGER_LIMIT) flags.push('longer');
+  if (bullet.hasInlineFormatting) flags.push('formatting');
+  return flags;
+}
+
+// True if `text` has a number, as written, that `source` doesn't.
+function newNumbers_(source, text) {
+  const known = source.match(NUMBER_TOKEN_RE) || [];
+  return (text.match(NUMBER_TOKEN_RE) || []).some((n) => !known.includes(n));
+}
+
+function firstWord_(text) {
+  const m = /\p{L}+/u.exec(text);
+  return m ? m[0].toLowerCase() : '';
+}
+
+function endsWithPeriod_(text) {
+  return /\.\s*$/.test(text);
+}
+
+// Adds or removes a final period so the text ends like the person's bullets.
+function matchEnding_(text, wantPeriod) {
+  const bare = text.replace(/\.\s*$/, '');
+  return wantPeriod ? bare + '.' : bare;
 }
 
 function idOf_(value) {

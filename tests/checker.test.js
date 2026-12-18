@@ -202,3 +202,94 @@ test('adds need notes, a known job and some text', () => {
   const noNotes = check(reply({ add }));
   assert.deepEqual(noNotes.adds, []);
 });
+
+// ---------- T2.6 quality checks ----------
+
+function rewrite(id, text, opts, m) {
+  const r = reply({ bullets: [{ id, action: 'rewrite', text, reason: 'Matches posting' }] });
+  return (m ? checkAnswer(r, m, Object.assign({ level: 2, notes: [] }, opts)) : check(r, opts)).bullets[id];
+}
+
+// J1.B6: "Built product cost models that identified $2.1M in savings across 8 floor plans"
+test('number check: a new number is flagged', () => {
+  const b = rewrite('J1.B6', 'Built product cost models that identified $2.1M in savings across 8 floor plans for 500 homes');
+  assert.deepEqual(b.flags, ['new-number']);
+});
+
+test('number check: a number written differently is flagged ($2.1M → $2.1 million)', () => {
+  const b = rewrite('J1.B6', 'Built product cost models that found $2.1 million in savings across 8 floor plans');
+  assert.ok(b.flags.includes('number-changed'));
+});
+
+test('number check: a dropped number is flagged (8 → eight)', () => {
+  const b = rewrite('J1.B6', 'Built product cost models that identified $2.1M in savings across eight floor plans');
+  assert.deepEqual(b.flags, ['number-changed']);
+});
+
+test('number check: numbers kept exactly are not flagged (1,200, 3, 20%)', () => {
+  assert.deepEqual(rewrite('J1.B4', 'Conducted research with 1,200 homebuyers to shape product design for 3 new communities').flags, []);
+  assert.deepEqual(rewrite('J1.B9', 'Led a quality initiative that cut warranty claims 20%').flags, []);
+});
+
+test('number check for adds: numbers must come from the notes or that job\'s bullets', () => {
+  const add = [
+    { job: 'J1', text: 'Wrote SQL queries for the weekly sales report, saving 10 hours per week', reason: 'x' },
+    { job: 'J1', text: 'Wrote 40 SQL queries for the monthly sales report', reason: 'x' },
+    { job: 'J2', text: 'Wrote SQL queries for the sales report, saving 10 hours per week', reason: 'x' },
+  ];
+  const result = check(reply({ add }), { notes: NOTES });
+  assert.deepEqual(result.adds.map((a) => a.flags), [[], ['new-number'], ['new-number']]);
+});
+
+test('verb check: a stronger role verb is flagged, the same verb is not', () => {
+  assert.deepEqual(
+    rewrite('J1.B4', 'Led consumer research with 1,200 homebuyers to guide product design for 3 new communities').flags,
+    ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B9', 'Led a quality improvement initiative that cut warranty claims 20%').flags, []);
+  assert.deepEqual(
+    rewrite('J1.B3', 'Spearheaded the rollout of a new construction scheduling system').flags,
+    ['stronger-role']);
+  assert.deepEqual(
+    rewrite('J1.B3', '"Managed" the rollout of a new construction scheduling system').flags,
+    ['stronger-role'], 'punctuation and case are ignored');
+});
+
+// J2.B1: "Built monthly forecasts for a $300M product line"
+test('length check: flagged only when more than 30% longer', () => {
+  const original = 'Built monthly forecasts for a $300M product line';
+  const limit = Math.floor(original.length * 1.3);
+  const pad = (len) => original + ' ' + 'x'.repeat(len - original.length - 1);
+  assert.deepEqual(rewrite('J2.B1', pad(limit)).flags, []);
+  assert.deepEqual(rewrite('J2.B1', pad(limit + 1)).flags, ['longer']);
+});
+
+test('period fix: the rewrite ends like the original', () => {
+  assert.equal(rewrite('J2.B1', 'Built monthly forecasts for a $300M line.').text, 'Built monthly forecasts for a $300M line');
+  const withPeriod = parseResume(number([P('Acme — Analyst'), P('2020 – 2022'), P('Built pricing models for 12 communities.')]));
+  assert.equal(rewrite('J1.B1', 'Built pricing models used in 12 communities', {}, withPeriod).text,
+    'Built pricing models used in 12 communities.');
+});
+
+test('period fix for adds: new bullets end like that job\'s bullets', () => {
+  const result = check(reply({ add: [{ job: 'J1', text: 'Wrote SQL queries for the monthly sales report.', reason: 'x' }] }),
+    { notes: NOTES });
+  assert.equal(result.adds[0].text, 'Wrote SQL queries for the monthly sales report');
+});
+
+test('formatting note: attached to rewrites of bullets that had bold or italic text', () => {
+  // J1.B5 has inline formatting in the fictional resume.
+  const b = rewrite('J1.B5', 'Supported due diligence for a $45M land deal, building the model used by executives');
+  assert.deepEqual(b.flags, ['formatting']);
+  const removed = check(reply({ bullets: [{ id: 'J1.B5', action: 'remove', reason: 'x' }] })).bullets['J1.B5'];
+  assert.deepEqual(removed.flags, []);
+});
+
+test('several flags come in a fixed order', () => {
+  const b = rewrite('J1.B5', 'Led due diligence for a $45 million land acquisition, building the financial model used by executives and the board');
+  assert.deepEqual(b.flags, ['new-number', 'number-changed', 'stronger-role', 'formatting']);
+});
+
+test('a rewrite that only adds a final period is a keep', () => {
+  const b = rewrite('J2.B1', 'Built monthly forecasts for a $300M product line.');
+  assert.deepEqual(b, { action: 'keep', text: '', reason: 'Matches posting', flags: [] });
+});
