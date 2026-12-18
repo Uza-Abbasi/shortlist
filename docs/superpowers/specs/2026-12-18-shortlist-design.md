@@ -43,7 +43,17 @@
    - AI mode: *Copy-paste with any chatbot* (default) or *Gemini key*. With a key, the dialog shows a short note that Google may use free-tier requests to improve its products, plus a link to create a key.
    - File name:
      - a **base name**, suggested from the resume's first line (usually the person's name) plus " Resume", e.g. "Uzair Abbasi Resume"
-     - checkboxes to add **Company** (on by default), **Role** and **Date** (YYYY-MM-DD), joined with " – "
+     - checkboxes to add **Company** (on by default), **Role** and **Date**, joined with " – "
+     - when Date is checked, a format choice, using the date the resume is generated:
+
+       | Option | Example |
+       |---|---|
+       | Year | 2026 |
+       | Month and year | 12.2026 |
+       | Full date (default) | 12.18.2026 |
+       | Sortable full date | 2026-12-18 |
+
+       "Sortable" is the only format that keeps files in date order when Drive sorts them by name.
      - a live preview, e.g. *"Uzair Abbasi Resume – Acme Corp"*
    - Output folder: defaults to a **"Tailored resumes"** folder, created next to the original on first use. It can be changed to another folder by pasting its link.
 3. **Allow access (one time).** Nothing has to be turned on beforehand, and the code editor never opens. The Shortlist menu appears as soon as the copied doc opens. The first time the user clicks a menu item, Google asks for permission:
@@ -138,7 +148,7 @@ IDs are positional (J1, J1.B1…) and assigned on each scan. Saved per-job setti
 |---|---|---|
 | **Main** | Menu (Settings, Tailor resume) and entry points for the dialogs | Yes |
 | **Settings** | Save and load settings in the user's private `UserProperties`: resume ID, default level, AI mode, Gemini key, per-job choices, file name options, output folder | Yes |
-| **File namer** | Base name + chosen parts (company, role, date) → file name; adds " (2)" etc. against the names already in the folder | No (pure) |
+| **File namer** | Base name + chosen parts (company, role, date in the chosen format) → file name; adds " (2)" etc. against the names already in the folder | No (pure) |
 | **Resume reader** | Walks the resume (body and table cells) and produces a flat list of lines: type (paragraph / list item), text, heading style, container, inline-formatting flag | Yes |
 | **Resume parser** | Groups lines into jobs, labels and bullets (rules in §6) and produces the model | No (pure) |
 | **Prompt builder** | Model + job description + level + gap notes → prompt text (§7) | No (pure) |
@@ -280,7 +290,7 @@ Input: the reply text, the model and the level. Output: normalized suggestions a
 - **Automated tests** (Node's built-in test runner, no Google account needed) for the parser, prompt builder and answer checker. Apps Script files share one global scope, so the pure files are plain function files that tests load with Node's `vm` module.
   - **Parser:** fixtures of line lists from varied layouts (company-above-title, title-above-company, tables, labels inside jobs, education with dates, section headings), plus all the date formats in §6.1.
   - **Answer checker:** clean JSON, code fences, leading and trailing chat text, curly quotes, trailing commas, unknown, duplicate or missing IDs, level violations, locked-job removals, the number check (new, changed and dropped numbers), the verb check, the length check, the period fix, the formatting note, Add suggestions, and an unreadable reply.
-  - **File namer:** each combination of company, role and date; empty fields; " (2)" numbering.
+  - **File namer:** each combination of company, role and date; each date format, including single-digit months and days (e.g. 01.05.2027); empty fields; " (2)" numbering.
   - **Real replies:** actual responses to the test prompt from free ChatGPT, Claude and Gemini, saved under `tests/fixtures/replies/`, must pass the checker.
 - **GitHub Actions** runs the tests on every push, with a status badge in the README.
 - **Manual checklist** on a fictional sample resume in Google Docs (also the public demo):
