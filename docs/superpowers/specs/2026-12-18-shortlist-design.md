@@ -1,0 +1,306 @@
+# Shortlist — Design (v1)
+
+**Date:** 2026-12-18
+**Status:** Draft for review
+**Replaces:** Resume Generator Dual v1.1 (`src/Code.gs`, notes in `docs/HANDOFF.md`)
+
+> **Shortlist** — an open-source Google Docs tool that tailors any resume to a job posting. AI suggests which jobs and bullets to keep, rewrite or remove, and what the resume is missing; the user approves every change. Works with any free AI chatbot, or one-click with a free Gemini key.
+
+## 1. Goals and non-goals
+
+**Goals**
+
+- Works on **any resume** in Google Docs, across **every job** on it (not a fixed list of projects).
+- AI suggests **keep / rewrite / remove** for each bullet and can suggest **removing whole jobs**. Nothing changes without the user's approval.
+- **Truthful by design:** rewrites may not invent facts or numbers, or make the person's role sound bigger. The tool checks for both.
+- Shows **gaps** (what the posting asks for that the resume doesn't show) and lets the user add experience they have for that application.
+- **Works with a free account of any AI:** copy-paste mode needs nothing but a chatbot login. A free Gemini key is an optional one-click mode, and the user can switch between the two at any time.
+- **Frictionless setup:** "Make a copy" of a Shortlist doc, paste the resume link, done. No code editor.
+- Outputs a tailored **Google Doc + PDF** next to the original. **The original resume is never changed.**
+- Portfolio-quality GitHub repo: clear README, automated tests, MIT license.
+
+**Not in v1** (see §12 for the later list)
+
+- Enforcing a page limit. Instead the AI ranks what to **cut first** and the user decides.
+- Rewriting summary or skills sections ("level 3").
+- Reading job postings from URLs. The user pastes the text instead, because job sites block scripts.
+- Publishing as a Google Workspace Marketplace add-on.
+- Keeping bold/italic *inside* a rewritten bullet.
+
+## 2. Users
+
+- **People applying to jobs** who want a tailored resume in minutes without copying text in and out of a chatbot and fixing formatting by hand. They are not assumed to be technical.
+- **Hiring managers and recruiters viewing the repo** (portfolio audience). They should be able to try it on their own resume in a few minutes.
+
+## 3. User experience
+
+### 3.1 One-time setup
+
+1. **Make a copy.** The README links to a public Shortlist doc's `/copy` URL. Copying the doc copies its script.
+2. **Settings** (Shortlist menu → Settings):
+   - Link to your resume (a Google Doc the user can edit).
+   - Default level: *Bullets and whole jobs* (default) or *Bullets only*.
+   - AI mode: *Copy-paste with any chatbot* (default) or *Gemini key*. With a key, the dialog shows a short note that Google may use free-tier requests to improve its products, plus a link to create a key.
+3. **Allow access.** Google shows "Google hasn't verified this app" once. The README shows screenshots of *Advanced → Go to Shortlist (unsafe) → Allow*.
+4. **Check the scan.** Shortlist lists the jobs and bullets it found, e.g. *"Found 4 jobs, 19 bullets"*. For each job the user can tick:
+   - **Always keep:** the job can never be removed, but its bullets can still change.
+   - **Not a job:** ignored entirely, so it isn't sent to the AI and is never changed (e.g. an education entry with dates).
+
+   These choices are saved and apply to every application.
+
+Settings can be reopened at any time: change the resume, change the default level, or add/remove the Gemini key.
+
+### 3.2 Each application
+
+1. **Tailor resume** (Shortlist menu → Tailor resume). Enter:
+   - Company name
+   - Job description (pasted text)
+   - Level for this application (pre-set to the default)
+
+   Shortlist re-scans the resume each time it starts.
+2. **Get suggestions.**
+   - *Copy-paste:* **Copy prompt** → paste into ChatGPT, Claude, Gemini, etc. → paste the reply back.
+   - *Gemini mode:* **Get suggestions** is the main button; **Copy prompt** stays available as a fallback (e.g. when the free limit is reached).
+3. **Review** (a large modal dialog, not the narrow sidebar):
+   - **Gaps first.** Requirements the resume doesn't show, each with *Add what you have*. The user writes rough notes, then clicks **Update suggestions**. This runs the AI again, with one more paste in copy-paste mode or one click in Gemini mode, and the AI returns **Add** suggestions for new bullets under the job that fits best. Gaps come first so notes are added before any approvals; approvals made before an update are kept for suggestions that didn't change.
+   - **Per job:** a suggested whole-job removal (if any), then each bullet with its suggestion:
+     - **Keep**
+     - **Rewrite:** original crossed out, new text below, reason
+     - **Remove:** with reason
+     - **Add:** from gap notes
+
+     Each has **Accept / Edit / Reject**.
+   - **Flags** on suggestions:
+     - *Check:* a number in the new text that isn't in the source (the original bullet, or the user's note plus that job's bullets for an Add).
+     - *Check:* the rewrite starts with a stronger verb than the original (e.g. "Conducted" → "Led").
+     - *Formatting note:* the original bullet had bold or italic text. The new wording will be plain, so the user can add the emphasis back in the doc after generating, or ask their AI which words to bold.
+     - *Note:* the AI skipped a bullet, so it is kept unchanged.
+4. **Cut first if you need space.** A ranked list from the AI of kept jobs and bullets that are least important for this posting. Each item has a **Remove** button. This is how the user chooses between a tight one-page version and a fuller one.
+5. **Generate.** Creates **"\<resume name\> – \<Company\>"** (Google Doc) and the matching PDF in the same Drive folder as the original. If that name already exists, " (2)" etc. is added. Links are shown. The original is untouched.
+
+**Manual mode:** the same review screen with no AI step. Every bullet and job starts as Keep, and the user removes what they don't want, within the chosen level and protections. The user can edit bullet text by hand. No gaps, suggested rewrites or cut-first list.
+
+## 4. Levels and protections
+
+| Level | AI may suggest |
+|---|---|
+| 1. Bullets only | keep / rewrite / remove bullets; add bullets from gap notes |
+| 2. Bullets and whole jobs | everything in level 1, plus removing whole jobs |
+| 3. Full resume (later) | everything in level 2, plus summary and skills |
+
+- The level is chosen **per application** (with a saved default).
+- **Always keep** is set **per job** and overrides the level for that job.
+- Enforcement happens in two places: the prompt tells the AI the rules, and the **answer checker discards** anything not allowed (with a warning), whatever the AI says.
+
+## 5. Architecture
+
+Shortlist is a Google Apps Script project bound to the Shortlist doc. It reads and writes the user's resume by its link.
+
+### 5.1 The shared resume model
+
+Every part passes around one plain-data model:
+
+```js
+{
+  jobs: [{
+    id: "J1",
+    header: "Northwind Homes · Strategy & Operations Analyst · 2021 – Present",
+    locked: true,                 // Always keep
+    removable: true,              // false if the job's lines span containers (see 6.3)
+    bullets: [{ id: "J1.B1", text: "...", hasInlineFormatting: false }],
+  }]
+}
+```
+
+IDs are positional (J1, J1.B1…) and assigned on each scan. Saved per-job settings (Always keep / Not a job) are matched by the job's normalized header text, so they survive edits elsewhere in the resume.
+
+### 5.2 Components
+
+| Component | Responsibility | Google services? |
+|---|---|---|
+| **Main** | Menu (Settings, Tailor resume) and entry points for the dialogs | Yes |
+| **Settings** | Save and load settings in the user's private `UserProperties`: resume ID, default level, AI mode, Gemini key, per-job choices | Yes |
+| **Resume reader** | Walks the resume (body and table cells) and produces a flat list of lines: type (paragraph / list item), text, heading style, container, inline-formatting flag | Yes |
+| **Resume parser** | Groups lines into jobs, labels and bullets (rules in §6) and produces the model | No (pure) |
+| **Prompt builder** | Model + job description + level + gap notes → prompt text (§7) | No (pure) |
+| **Gemini client** | Sends the prompt and returns the reply text; maps errors to friendly messages | Yes (`UrlFetchApp`) |
+| **Answer checker** | Reply text + model + level → validated suggestions + warnings (§8) | No (pure) |
+| **Review dialog** | The approval UI, gap notes, cut-first list, Manual mode | HTML |
+| **Resume writer** | Copy resume → re-scan copy → verify → apply approved changes → export PDF (§9) | Yes |
+
+**Why this split:** the parser, prompt builder and answer checker hold most of the logic and touch no Google services, so they run under automated tests on any machine. The Google-facing parts stay thin and are covered by the manual checklist.
+
+## 6. Reading the resume
+
+### 6.1 Rules
+
+- **Bullet:** a real Google Docs list item (`ListItem`). Typed dashes or "•" characters are not bullets. The scan screen explains this when nothing is found.
+- **Job anchor:** a non-list line containing a **date range**, matched by a date detector that handles, e.g.:
+  - `2021 – Present`, `2021 - Current`, `2018–2021`, `2019–21`
+  - `Jan 2020 – Mar 2022`, `January 2020 to March 2022`, `01/2020 – 03/2022`
+  - `Summer 2017`, `Fall 2016`
+- **Job header:** the anchor line, plus the non-list lines directly before it (back to the previous job's last bullet or a section heading) and directly after it (up to the first bullet). This covers "Company" / "Title · Dates" header layouts in either order.
+- **Label:** a non-list, non-date line between a job's bullets (e.g. "Key projects:"). Labels belong to their job, are never sent to the AI for changes, and are removed only when every bullet under them is removed, or the whole job is.
+- **Section heading:** a line with a heading style (Heading 1–6, Title, Subtitle). It ends the current job and never belongs to one.
+- Empty lines are ignored for grouping. When a whole job is removed, one empty line that follows it is removed too, so spacing stays even.
+
+### 6.2 The scan screen is the safety net
+
+Resume layouts vary too much for any rule set to be perfect. The scan screen shows the grouping, and **Not a job** and **Always keep** let the user correct it without touching the document. Parser rules are tuned against the sample resumes in `tests/fixtures/` (see §11).
+
+### 6.3 Tables
+
+Many templates lay out resumes with tables. The reader walks table cells in order. If a job's lines all sit in one container (the body or a single cell), whole-job removal works normally. If they span containers (e.g. header in one cell, bullets in another), the job is marked `removable: false`: its bullets can still change, but whole-job removal is never offered.
+
+## 7. Prompt
+
+Built by the prompt builder; the same text is used for copy-paste and Gemini.
+
+```
+You are helping tailor a resume to a job posting. Suggest changes; the person will approve each one.
+
+RULES
+1. Never invent facts. Keep every number, tool and result exactly as in the original.
+   Never make the person's role sound bigger: keep words like "supported", "assisted",
+   "conducted" or "contributed" unless the original says they led or owned it.
+   You may reword and use the posting's language when it accurately describes the same work.
+2. For every bullet, choose keep, rewrite or remove. Mention every bullet ID exactly once.
+3. [Level 2] You may suggest removing a whole job, except jobs marked ALWAYS KEEP.
+   [Level 1] Do not suggest removing any job.
+4. Give a reason for each choice in under 15 words.
+5. In "cut_first", list up to 6 kept jobs or bullets to cut if the person needs space,
+   least important first.
+6. In "gaps", list up to 5 requirements from the posting that the resume doesn't show,
+   each under 15 words.
+7. [Only when notes exist] Use the ADDITIONAL EXPERIENCE notes to write new bullets under
+   the best-fitting job in "add". Use only facts from the notes.
+8. Reply with ONLY the JSON below. No other text.
+
+REPLY FORMAT
+{"jobs":[{"id":"J#","action":"remove","reason":"..."}],
+ "bullets":[{"id":"J#.B#","action":"keep|rewrite|remove","text":"(rewrite only)","reason":"..."}],
+ "add":[{"job":"J#","text":"...","reason":"..."}],
+ "gaps":[{"requirement":"...","reason":"..."}],
+ "cut_first":["J#.B#","J#"]}
+
+RESUME
+[J1] <header>  (ALWAYS KEEP)
+  <label lines shown for context, unnumbered>
+  [J1.B1] <bullet text>
+  ...
+
+JOB POSTING
+<pasted text>
+
+ADDITIONAL EXPERIENCE            (only when notes exist)
+- For gap "<requirement>": <user's note>
+```
+
+Jobs that can't be removed (Always keep, or `removable: false`) are marked ALWAYS KEEP. Jobs marked Not a job are left out of the prompt.
+
+**Gemini mode** sends the same text with `responseMimeType: "application/json"` and a matching `responseSchema`, so replies always parse. The model name is a setting with a default chosen during implementation from Google's current free-tier models.
+
+## 8. Answer checker
+
+Input: the reply text, the model and the level. Output: normalized suggestions and a list of warnings for the review screen.
+
+1. **Extract:**
+   - Strip code fences and any text before the first `{` and after its matching `}`.
+   - Replace curly quotes with straight quotes, and remove trailing commas before `}` or `]`.
+   - Parse the JSON.
+2. **Unreadable reply:** return a "not in the expected format" result. The review dialog then offers **Copy fix-up message** (a short message asking the chatbot to resend only the JSON in the required format).
+3. **Validate IDs:**
+   - Unknown job or bullet IDs are dropped, with a warning.
+   - A bullet mentioned twice uses its first mention, with a warning.
+   - Bullets the AI didn't mention are kept unchanged, with a note.
+4. **Enforce level and protections:**
+   - Job removals at level 1 are dropped.
+   - Removals of locked or non-removable jobs are dropped, with a warning.
+   - `cut_first` entries that are unknown, locked jobs, or already removed are dropped.
+5. **Number check:** every number in a rewrite's text (digits, %, $, commas and decimals normalized) must appear in the original bullet. For an Add, it must appear in the user's note or that job's bullets. Otherwise flag *Check*.
+6. **Verb check:** if the rewrite's first word is a strong-role verb (led, owned, managed, directed, headed, spearheaded, drove, ran, oversaw, championed) and the original's first word isn't one of them, flag *Check*.
+7. **Formatting note:** for a rewrite of a bullet with `hasInlineFormatting`, attach the formatting note.
+
+## 9. Writing the tailored copy
+
+1. Copy the resume into the original's folder with the output name (de-duplicated).
+2. Re-scan the copy with the same reader and parser. If its jobs and bullets don't match the model that was reviewed (IDs and text), **stop**, trash the copy, and tell the user their resume changed during review.
+3. Apply in this order:
+   1. **Rewrites:** read the text attributes at the bullet's first character, call `setText`, then reapply those attributes to the whole text. List style, nesting and spacing are unchanged.
+   2. **Adds:** insert a copy of the job's last bullet right after it (so it inherits list, glyph, indent and font), then set its text. Added bullets go in the order the user approved them.
+   3. **Bullet removals.** Then remove any label left with no bullets under it.
+   4. **Job removals:** header lines, labels, bullets and one following empty line.
+   5. A container's last paragraph can't be deleted in Google Docs, so it is cleared instead.
+4. `saveAndClose`, export the PDF into the same folder, and return the links.
+5. **Any failure in steps 2–4:** trash the copy (and the PDF if one was created) and show the error. Errors are never swallowed silently.
+
+## 10. Errors
+
+| Problem | What the user sees |
+|---|---|
+| Resume link wrong / no access | "Can't open that resume. Check the link, and make sure you can edit it." |
+| Scan finds no jobs or no bullets | What Shortlist looks for (dated lines, real bullets) + link to the README section |
+| Pasted reply unreadable | "That reply wasn't in the expected format." + **Copy fix-up message** |
+| Gemini key rejected | "Gemini didn't accept that key." + link to create one |
+| Gemini free limit reached | "Gemini's free limit is used up for now. Use Copy prompt instead." |
+| Gemini network error / timeout | "Couldn't reach Gemini. Try again, or use Copy prompt." |
+| Resume changed during review | Stop before writing; trash the copy; ask to start again |
+| Failure while generating | Trash partial files; show what failed |
+
+## 11. Testing
+
+- **Automated tests** (Node's built-in test runner, no Google account needed) for the parser, prompt builder and answer checker. Apps Script files share one global scope, so the pure files are plain function files that tests load with Node's `vm` module.
+  - **Parser:** fixtures of line lists from varied layouts (company-above-title, title-above-company, tables, labels inside jobs, education with dates, section headings), plus all the date formats in §6.1.
+  - **Answer checker:** clean JSON, code fences, leading and trailing chat text, curly quotes, trailing commas, unknown, duplicate or missing IDs, level violations, locked-job removals, the number check, the verb check, the formatting note, Add suggestions, and an unreadable reply.
+  - **Real replies:** actual responses to the test prompt from free ChatGPT, Claude and Gemini, saved under `tests/fixtures/replies/`, must pass the checker.
+- **GitHub Actions** runs the tests on every push, with a status badge in the README.
+- **Manual checklist** on a fictional sample resume in Google Docs (also the public demo):
+  - scan grouping is correct
+  - each action applies (keep, rewrite, remove, add, job removal)
+  - fonts, spacing and list style are preserved
+  - the PDF is created
+  - the original is unchanged
+  - Always keep and Not a job are respected
+  - the resume-changed-during-review stop works
+  - Gemini mode works, and so does copy-paste
+
+## 12. Risks to check first
+
+These come before building the full UI, since each one could change part of the design:
+
+1. **Clipboard inside Apps Script dialogs.** The browser may block automatic copying in the dialog's sandbox. Fallback: show the prompt in a pre-selected text box with "Press Ctrl/Cmd+C".
+2. **Reply format across chatbots.** Confirm free ChatGPT, Claude and Gemini all return parseable JSON for the real prompt.
+3. **Parser rules on real templates.** Check Google Docs' built-in resume templates and the user's own resume.
+4. **`setText` formatting behavior.** Confirm the attribute-reapply approach keeps fonts, sizes and colors.
+5. **Gemini free tier.** Confirm the current free model and structured-output support.
+
+## 13. Repository layout
+
+```
+src/                     Apps Script project (pushed with clasp)
+  appsscript.json
+  Main.js  Settings.js  ResumeReader.js  ResumeWriter.js  GeminiClient.js
+  ResumeParser.js  PromptBuilder.js  AnswerChecker.js     (pure)
+  ui/  Settings.html  Tailor.html  Review.html  Styles.html
+tests/
+  parser.test.js  prompt.test.js  checker.test.js
+  fixtures/  resumes/  replies/
+docs/
+  superpowers/specs/     this design
+  setup.md               setup guide with screenshots
+  HANDOFF.md             notes on the previous version
+legacy/Code.gs           Dual v1.1, kept for history
+README.md  LICENSE (MIT)  package.json (test script only)  .github/workflows/test.yml
+```
+
+**Owner's one-time publishing step:** create the public Shortlist doc, push the script to it with clasp, share it as "Anyone with the link can view", and put its `/copy` link in the README.
+
+## 14. Later (not v1)
+
+- **Level 3:** summary and skills, with sections marked by the user during setup. Skills may only be reordered or removed, never added.
+- **Page-limit auto-fit** (count PDF pages and trim by the cut-first ranking), or show the generated PDF's page count with a "Back to review" button.
+- **Google Workspace Marketplace add-on:** one-click install, no unverified warning. Needs Google's verification process; research pending.
+- **Experience bank:** save gap notes for reuse in future applications.
+- **Smarter cutting in Gemini mode:** loop with the AI to shorten wording instead of deleting.
+- Keeping bold/italic inside rewritten bullets.
+- Batch generation for several postings at once.
