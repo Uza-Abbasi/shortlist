@@ -52,4 +52,26 @@ Docs research (2026-12-18). ai.google.dev now redirects to aistudio.google.com/d
 - **Rate limits:** not listed per model on the docs page. They're shown per project at aistudio.google.com/rate-limit and apply per project, not per key. Daily quotas reset at midnight Pacific time.
 - **Structured output:** the docs page shows only the newer Interactions API (`response_format`). The `generateContent` format wasn't confirmed, so the live test tries three request shapes.
 
-Live test: _pending._
+Live test from Apps Script (`UrlFetchApp`, `x-goog-api-key` header), with a free key and a 16-token prompt asking for `{greeting, number}`. Each was run once, around 4:30 pm ET, so the timings are single samples:
+
+| Request | Model | Result | Time |
+|---|---|---|---|
+| List models (`GET models`) | — | 200. `gemini-3.8-flash` is listed, plus the aliases `gemini-flash-latest` and `gemini-flash-lite-latest` | fast |
+| A: `generateContent` + `responseMimeType` + `responseSchema` (OpenAPI types) | gemini-3.8-flash | 200, clean JSON | **59.6 s** |
+| B: `generateContent` + `responseMimeType` + `responseJsonSchema` (JSON Schema) | gemini-3.8-flash, thinking "low" | 200, clean JSON, 0 thinking tokens | **50.9 s** |
+| B | gemini-flash-latest | still waiting after 2 minutes; abandoned | > 120 s |
+| B | gemini-flash-lite-latest | 200, clean JSON | **4.5 s** |
+| C: `interactions` + `response_format`, `Api-Revision: 2026-05-20` | gemini-flash-lite-latest (reported as gemini-3.5-flash-lite) | 200, clean JSON in `steps[].content[].text` | **1.2 s** |
+
+Findings:
+
+- **All three request shapes work** and return valid JSON matching the schema.
+- **Flash is slow on the free tier.** A 27-token answer took about a minute with no thinking tokens, so the delay is queueing, not the model working. Flash-Lite answered in 1–5 seconds.
+- The `-latest` aliases work. Using them keeps Shortlist from breaking when Google retires a model version, which matters because users won't update their copy.
+
+**Decisions for T3.4:**
+
+- **Request format B:** `generateContent` with `responseMimeType: "application/json"` and `responseJsonSchema`. It is the long-standing endpoint, it takes standard JSON Schema, and the reply is simple to read (`candidates[0].content.parts[].text`, skipping thought parts). Format C works too but needs a dated revision header.
+- **Default model `gemini-flash-lite-latest`.** Settings offers **Fast** (Flash-Lite, default) or **Thorough** (`gemini-flash-latest`, "can take a minute or more on the free tier").
+- T3.4 re-runs both models with the real prompt. If Flash-Lite's suggestions are clearly worse (broken rules, weak rewrites), the default switches to Thorough, and the progress message says it can take a minute.
+- While waiting, the dialog says "Asking Gemini… this can take up to a minute". Apps Script can't set a fetch timeout, but a server call is cut off at 6 minutes, which maps to the "Couldn't reach Gemini" message.

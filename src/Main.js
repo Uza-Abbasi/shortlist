@@ -6,10 +6,6 @@ function onOpen() {
   const ui = DocumentApp.getUi();
   ui.createMenu('Shortlist')
     .addItem('Hello', 'showHello')
-    .addSubMenu(ui.createMenu('Risk checks (temporary)')
-      .addItem('1. Copy test', 'riskCopyTest')
-      .addItem('4. Save Gemini key', 'riskSaveGeminiKey')
-      .addItem('Forget Gemini key', 'riskForgetGeminiKey'))
     .addToUi();
 }
 

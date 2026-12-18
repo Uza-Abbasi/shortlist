@@ -247,7 +247,9 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 - **Manual mode** skips straight to Review.
 
 ### T3.4 Gemini client (`GeminiClient.js`)
-- Sends `UrlFetchApp` POSTs using the S4 model and `responseSchema`.
+- Sends `UrlFetchApp` POSTs to `models/{model}:generateContent` with the `x-goog-api-key` header, `responseMimeType: "application/json"` and `responseJsonSchema` (S4 format B). Reads `candidates[0].content.parts[].text`, skipping thought parts.
+- Model from Settings: Fast `gemini-flash-lite-latest` (default) or Thorough `gemini-flash-latest`. The progress message says it can take up to a minute.
+- **Decide the default:** run the real T2.3 prompt for the fictional resume on both models. Keep Fast unless its suggestions break the rules or are clearly weaker. Record the result in `docs/risk-checks.md`.
 - Maps errors to the design §10 messages: bad key (400/403), free limit (429), network or timeout.
 - **Check in Docs:** a real request; a deliberately wrong key; one quota message, faked by temporarily forcing the 429 branch.
 

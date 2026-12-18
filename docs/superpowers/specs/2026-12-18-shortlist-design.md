@@ -40,7 +40,7 @@
 2. **Settings** (Shortlist menu → Settings):
    - Link to your resume (a Google Doc the user can edit).
    - Default level: *Bullets and whole jobs* (default) or *Bullets only*.
-   - AI mode: *Copy-paste with any chatbot* (default) or *Gemini key*. With a key, the dialog shows a short note that Google may use free-tier requests to improve its products, plus a link to create a key.
+   - AI mode: *Copy-paste with any chatbot* (default) or *Gemini key*. With a key, the dialog shows a short note that Google may use free-tier requests to improve its products, plus a link to create a key, and a **Fast / Thorough** model choice (§7).
    - File name:
      - a **base name**, suggested from the resume's first line (usually the person's name) plus " Resume", e.g. "Uzair Abbasi Resume"
      - checkboxes to add **Company** (on by default), **Role** and **Date**, joined with " – "
@@ -149,7 +149,7 @@ IDs are positional (J1, J1.B1…) and assigned on each scan. Saved per-job setti
 | Component | Responsibility | Google services? |
 |---|---|---|
 | **Main** | Menu (Settings, Tailor resume) and entry points for the dialogs | Yes |
-| **Settings** | Save and load settings in the user's private `UserProperties`: resume ID, default level, AI mode, Gemini key, per-job choices, file name options, output folder | Yes |
+| **Settings** | Save and load settings in the user's private `UserProperties`: resume ID, default level, AI mode, Gemini key and model, per-job choices, file name options, output folder | Yes |
 | **File namer** | Base name + chosen parts (company, role, date in the chosen format) → file name; adds " (2)" etc. against the names already in the folder | No (pure) |
 | **Resume reader** | Walks the resume (body and table cells) and produces a flat list of lines: type (paragraph / list item), text, heading style, container, inline-formatting flag | Yes |
 | **Resume parser** | Groups lines into jobs, labels and bullets (rules in §6) and produces the model | No (pure) |
@@ -244,7 +244,7 @@ ADDITIONAL EXPERIENCE            (only when notes exist)
 
 Jobs that can't be removed (Always keep, or `removable: false`) are marked ALWAYS KEEP. Jobs marked Not a job are left out of the prompt.
 
-**Gemini mode** sends the same text with `responseMimeType: "application/json"` and a matching `responseSchema`, so replies always parse. The model name is a setting with a default chosen during implementation from Google's current free-tier models.
+**Gemini mode** sends the same text to `generateContent` with `responseMimeType: "application/json"` and a matching `responseJsonSchema`, so replies always parse. Settings offers two models, both as `-latest` aliases so Shortlist keeps working when Google retires a version: **Fast**, `gemini-flash-lite-latest` (the default; 1–5 seconds in risk check S4), and **Thorough**, `gemini-flash-latest` (about a minute or more on the free tier). T3.4 confirms the default with the real prompt.
 
 ## 8. Answer checker
 
