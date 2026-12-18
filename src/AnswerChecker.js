@@ -20,27 +20,101 @@ function checkAnswer(replyText, model, opts) {
   const raw = extractReplyJson_(text);
   if (!raw) return { ok: false, reason: 'unreadable' };
 
-  const result = { ok: true, jobs: {}, bullets: {}, adds: [], gaps: [], cutFirst: [], warnings: [] };
+  const level = opts && opts.level === 1 ? 1 : 2;
+  const notes = ((opts && opts.notes) || []).filter((n) => n && String(n.note || '').trim());
+  const jobsById = {};
+  const bulletsById = {};
   model.jobs.forEach((job) => {
-    result.jobs[job.id] = { action: 'keep', reason: '' };
-    job.bullets.forEach((b) => {
-      result.bullets[b.id] = { action: 'keep', text: '', reason: '', flags: [] };
-    });
+    jobsById[job.id] = job;
+    job.bullets.forEach((b) => { bulletsById[b.id] = { bullet: b, job }; });
   });
 
-  const seen = {};
-  asArray_(raw.bullets).forEach((s) => {
-    const id = String((s && s.id) || '').trim();
-    if (!result.bullets[id] || seen[id]) return;
-    seen[id] = true;
-    result.bullets[id] = {
-      action: String(s.action || 'keep').trim().toLowerCase(),
-      text: String(s.text || '').trim(),
-      reason: String(s.reason || '').trim(),
-      flags: [],
-    };
+  const result = { ok: true, jobs: {}, bullets: {}, adds: [], gaps: [], cutFirst: [], warnings: [] };
+  const warn = (message) => result.warnings.push(message);
+
+  // Jobs: every job starts as keep; a removal stands only where it's allowed.
+  model.jobs.forEach((job) => { result.jobs[job.id] = { action: 'keep', reason: '' }; });
+  const seenJobs = {};
+  asArray_(raw.jobs).forEach((s) => {
+    const id = idOf_(s && s.id);
+    if (!jobsById[id]) return warn('The AI mentioned job ' + id + ', which isn\'t in your resume, so it was ignored.');
+    if (seenJobs[id]) return warn('The AI mentioned job ' + id + ' twice; its first suggestion was used.');
+    seenJobs[id] = true;
+    if (String(s.action || '').trim().toLowerCase() !== 'remove') return;
+    const job = jobsById[id];
+    if (level === 1) return warn('The AI suggested removing job ' + id + ', but this application only changes bullets.');
+    if (job.locked || !job.removable) return warn('The AI suggested removing job ' + id + ', which is set to always keep.');
+    result.jobs[id] = { action: 'remove', reason: String(s.reason || '').trim() };
   });
+
+  // Bullets: first mention wins; anything unclear stays as keep.
+  const seenBullets = {};
+  asArray_(raw.bullets).forEach((s) => {
+    const id = idOf_(s && s.id);
+    if (!bulletsById[id]) return warn('The AI mentioned bullet ' + id + ', which isn\'t in your resume, so it was ignored.');
+    if (seenBullets[id]) return warn('The AI mentioned bullet ' + id + ' twice; its first suggestion was used.');
+    seenBullets[id] = true;
+    const original = bulletsById[id].bullet.text;
+    const reason = String(s.reason || '').trim();
+    let action = String(s.action || '').trim().toLowerCase();
+    let newText = action === 'rewrite' ? cleanSuggestion_(s.text) : '';
+    if (!['keep', 'rewrite', 'remove'].includes(action)) {
+      warn('The AI gave bullet ' + id + ' an unknown action ("' + action + '"), so it is kept.');
+      action = 'keep';
+    } else if (action === 'rewrite' && !newText) {
+      warn('The AI suggested rewriting bullet ' + id + ' without new text, so it is kept.');
+      action = 'keep';
+    } else if (action === 'rewrite' && newText === original) {
+      action = 'keep';
+    }
+    if (action !== 'rewrite') newText = '';
+    result.bullets[id] = { action, text: newText, reason, flags: [] };
+  });
+  Object.keys(bulletsById).forEach((id) => {
+    if (!seenBullets[id]) result.bullets[id] = { action: 'keep', text: '', reason: '', flags: ['skipped'] };
+  });
+
+  // Adds: only from the person's notes, under a job that exists.
+  asArray_(raw.add).forEach((s) => {
+    if (!notes.length) return;
+    const job = idOf_(s && s.job);
+    if (!jobsById[job]) return warn('The AI suggested a new bullet for job ' + job + ', which isn\'t in your resume, so it was ignored.');
+    const addText = cleanSuggestion_(s.text);
+    if (!addText) return;
+    result.adds.push({ job, text: addText, reason: String(s.reason || '').trim(), flags: [] });
+  });
+
+  // Gaps: up to 5, each with a requirement.
+  result.gaps = asArray_(raw.gaps)
+    .map((g) => ({ requirement: String((g && g.requirement) || '').trim(), reason: String((g && g.reason) || '').trim() }))
+    .filter((g) => g.requirement)
+    .slice(0, 5);
+
+  // Cut first: kept items that may still be removed, each once.
+  asArray_(raw.cut_first).forEach((value) => {
+    const id = idOf_(value);
+    if (result.cutFirst.includes(id)) return;
+    if (jobsById[id]) {
+      const job = jobsById[id];
+      if (level === 1 || job.locked || !job.removable || result.jobs[id].action === 'remove') return;
+    } else if (bulletsById[id]) {
+      if (result.bullets[id].action === 'remove' || result.jobs[bulletsById[id].job.id].action === 'remove') return;
+    } else {
+      return;
+    }
+    result.cutFirst.push(id);
+  });
+
   return result;
+}
+
+function idOf_(value) {
+  return String(value === undefined || value === null ? '' : value).trim().toUpperCase();
+}
+
+// Suggested text, trimmed, without a bullet symbol the AI may have typed.
+function cleanSuggestion_(value) {
+  return String(value || '').trim().replace(/^[•\-–*·▪]\s+/, '').trim();
 }
 
 function asArray_(value) {

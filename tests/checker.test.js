@@ -86,3 +86,119 @@ test('prose only, cut-off JSON or the wrong JSON is not readable', () => {
   assert.deepEqual(check('{"answer":"yes"}'), { ok: false, reason: 'unreadable' });
   assert.deepEqual(check('[1, 2, 3]'), { ok: false, reason: 'unreadable' });
 });
+
+// ---------- T2.5 validation and rules ----------
+
+const NORTHWIND = 'northwind homes strategy operations analyst red bank nj';
+const NOTES = [{ requirement: 'SQL experience', note: 'Wrote SQL queries for the monthly sales report at Northwind' }];
+
+function warned(result, fragment) {
+  return result.warnings.some((w) => w.includes(fragment));
+}
+
+test('unknown job and bullet IDs are dropped, with a warning', () => {
+  const result = check(reply({
+    jobs: [{ id: 'J9', action: 'remove', reason: 'x' }],
+    bullets: [{ id: 'J1.B99', action: 'remove', reason: 'x' }, { id: 'J1.B2', action: 'remove', reason: 'Not relevant' }],
+  }));
+  assert.equal(result.jobs.J9, undefined);
+  assert.equal(result.bullets['J1.B99'], undefined);
+  assert.equal(result.bullets['J1.B2'].action, 'remove');
+  assert.ok(warned(result, 'J9'));
+  assert.ok(warned(result, 'J1.B99'));
+});
+
+test('a bullet mentioned twice uses the first mention, with a warning', () => {
+  const result = check(reply({
+    bullets: [{ id: 'J1.B2', action: 'remove', reason: 'first' }, { id: 'J1.B2', action: 'keep', reason: 'second' }],
+  }));
+  assert.equal(result.bullets['J1.B2'].action, 'remove');
+  assert.equal(result.bullets['J1.B2'].reason, 'first');
+  assert.ok(warned(result, 'J1.B2'));
+});
+
+test('bullets the AI skipped are kept unchanged, with a note', () => {
+  const result = check(reply({ bullets: [{ id: 'J1.B1', action: 'keep', reason: 'Relevant' }] }));
+  assert.deepEqual(result.bullets['J1.B1'], { action: 'keep', text: '', reason: 'Relevant', flags: [] });
+  assert.deepEqual(result.bullets['J3.B2'], { action: 'keep', text: '', reason: '', flags: ['skipped'] });
+});
+
+test('every job is listed, as keep unless a removal is allowed', () => {
+  const result = check(reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'Internship, least relevant' }] }));
+  assert.deepEqual(result.jobs, {
+    J1: { action: 'keep', reason: '' },
+    J2: { action: 'keep', reason: '' },
+    J3: { action: 'remove', reason: 'Internship, least relevant' },
+  });
+});
+
+test('job removals are dropped at level 1, with a warning', () => {
+  const result = check(reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'x' }] }), { level: 1 });
+  assert.equal(result.jobs.J3.action, 'keep');
+  assert.ok(warned(result, 'J3'));
+});
+
+test('removals of locked or non-removable jobs are dropped, with a warning', () => {
+  const m = model({ locked: [NORTHWIND] });
+  m.jobs[1].removable = false;
+  const result = checkAnswer(reply({
+    jobs: [{ id: 'J1', action: 'remove', reason: 'x' }, { id: 'J2', action: 'remove', reason: 'x' }],
+  }), m, { level: 2, notes: [] });
+  assert.equal(result.jobs.J1.action, 'keep');
+  assert.equal(result.jobs.J2.action, 'keep');
+  assert.ok(warned(result, 'J1'));
+  assert.ok(warned(result, 'J2'));
+});
+
+test('an unknown action, or a rewrite with no new text, keeps the bullet', () => {
+  const result = check(reply({
+    bullets: [
+      { id: 'J1.B1', action: 'shorten', reason: 'x' },
+      { id: 'J1.B2', action: 'rewrite', text: '  ', reason: 'x' },
+      { id: 'J1.B3', action: 'REWRITE', text: 'Supported the rollout of a new construction scheduling system', reason: 'same' },
+    ],
+  }));
+  assert.equal(result.bullets['J1.B1'].action, 'keep');
+  assert.equal(result.bullets['J1.B2'].action, 'keep');
+  assert.equal(result.bullets['J1.B3'].action, 'keep', 'a rewrite identical to the original is a keep');
+  assert.ok(warned(result, 'J1.B1'));
+  assert.ok(warned(result, 'J1.B2'));
+});
+
+test('cut_first drops unknown, protected and already removed items, and duplicates', () => {
+  const result = checkAnswer(reply({
+    jobs: [{ id: 'J3', action: 'remove', reason: 'x' }],
+    bullets: [{ id: 'J2.B4', action: 'remove', reason: 'x' }],
+    cut_first: ['J3.B2', 'J2.B3', 'J9', 'J1', 'J2.B4', 'J3', 'J1.B3', 'J2.B3', 7],
+  }), model({ locked: [NORTHWIND] }), { level: 2, notes: [] });
+  assert.deepEqual(result.cutFirst, ['J2.B3', 'J1.B3']);
+});
+
+test('cut_first never lists whole jobs at level 1', () => {
+  const result = check(reply({ cut_first: ['J3', 'J3.B2', 'J2'] }), { level: 1 });
+  assert.deepEqual(result.cutFirst, ['J3.B2']);
+});
+
+test('gaps are capped at 5 and need a requirement', () => {
+  const gaps = [1, 2, 3, 4, 5, 6].map((n) => ({ requirement: 'Req ' + n, reason: 'Not shown' }));
+  gaps.splice(1, 0, { requirement: '  ', reason: 'empty' });
+  const result = check(reply({ gaps }));
+  assert.deepEqual(result.gaps.map((g) => g.requirement), ['Req 1', 'Req 2', 'Req 3', 'Req 4', 'Req 5']);
+  assert.deepEqual(result.gaps[0], { requirement: 'Req 1', reason: 'Not shown' });
+});
+
+test('adds need notes, a known job and some text', () => {
+  const add = [
+    { job: 'J1', text: 'Wrote SQL queries for the monthly sales report', reason: 'Shows SQL' },
+    { job: 'J7', text: 'Something', reason: 'x' },
+    { job: 'J2', text: ' ', reason: 'x' },
+  ];
+  const withNotes = check(reply({ add }), { notes: NOTES });
+  assert.deepEqual(withNotes.adds.map((a) => [a.job, a.text, a.reason]), [
+    ['J1', 'Wrote SQL queries for the monthly sales report', 'Shows SQL'],
+  ]);
+  assert.ok(warned(withNotes, 'J7'));
+
+  const noNotes = check(reply({ add }));
+  assert.deepEqual(noNotes.adds, []);
+});
