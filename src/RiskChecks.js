@@ -7,34 +7,61 @@ const RISK_GEMINI_MODEL = 'gemini-3.8-flash';
 const RISK_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const RISK_PROMPT = 'Reply with a JSON object containing a short greeting and the number 42.';
 
+// Dev-only results page at the web app's /dev URL. Only the owner can open
+// it (manifest webapp.access = MYSELF), so Claude can read check results in
+// the browser instead of from dialogs.
+function doGet(e) {
+  const p = e.parameter;
+  let result;
+  try {
+    if (p.action === 'dump' && p.compact) result = riskCompact_(riskDump_(p.doc));
+    else if (p.action === 'dump') result = riskDump_(p.doc);
+    else if (p.action === 'format') result = riskFormat_(p.doc);
+    else if (p.action === 'gemini') result = riskGemini_(p.model || RISK_GEMINI_MODEL);
+    else result = { error: 'Unknown action. Use dump, format or gemini.' };
+  } catch (err) {
+    result = { error: String((err && err.stack) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(result, null, 1))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 // S1: can a dialog write to the clipboard?
 function riskCopyTest() {
   const html = HtmlService.createHtmlOutputFromFile('ui/RiskClipboard').setWidth(520).setHeight(440);
   DocumentApp.getUi().showModalDialog(html, 'Risk check 1: copying');
 }
 
-// S2: show the raw lines the reader sees, to become parser fixtures.
-function riskDumpLines() {
-  const doc = riskOpenDocFromPrompt_('Dump resume lines');
-  if (!doc) return;
-  const lines = riskReadLines_(doc.getBody());
-  const json = JSON.stringify({ name: doc.getName(), lines: lines }, null, 1);
-  riskShowText_('Lines in ' + doc.getName() + ' (' + lines.length + ')', json);
+// S2: the raw lines the reader sees, to become parser fixtures.
+function riskDump_(docId) {
+  const doc = DocumentApp.openById(docId);
+  return { name: doc.getName(), lines: riskReadLines_(doc.getBody()) };
 }
 
-// S3: replace and add bullets in a copy, then compare formatting by eye.
-function riskFormattingTest() {
-  const source = riskOpenDocFromPrompt_('Formatting test');
-  if (!source) return;
-  const copyFile = DriveApp.getFileById(source.getId()).makeCopy('Shortlist formatting test – ' + source.getName());
-  const doc = DocumentApp.openById(copyFile.getId());
+// One line per element: index | type | heading | container | bold/italic | text
+function riskCompact_(dump) {
+  return {
+    name: dump.name,
+    lines: dump.lines.map(function (l) {
+      const s = l.style || {};
+      return [l.i, l.type + (l.glyph ? ':' + l.glyph + l.nesting : ''), l.heading || '', l.container,
+        'b' + (s.bold || '-')[0] + ' i' + (s.italic || '-')[0], l.text === undefined ? '' : l.text].join(' | ');
+    }),
+  };
+}
+
+// S3: replace and add bullets in a copy, then compare with an untouched bullet.
+function riskFormat_(docId) {
+  const source = DocumentApp.openById(docId);
+  const copyFile = DriveApp.getFileById(docId).makeCopy('Shortlist formatting test – ' + source.getName());
+  let doc = DocumentApp.openById(copyFile.getId());
   const items = riskListItems_(doc.getBody()).filter(function (li) {
     return li.getText().trim().length > 20;
   });
-  if (items.length < 2) {
-    DocumentApp.getUi().alert('Need at least two bullets with text in that doc.');
-    return;
+  if (items.length < 3) {
+    return { error: 'Need at least three bullets with text in that doc.', copyUrl: copyFile.getUrl() };
   }
+  const untouchedText = items[2].getText();
 
   // Method A: setText, then reapply the first character's attributes.
   riskSetTextKeepingStyle_(items[0], 'REWRITTEN (method A): this bullet text was replaced to test formatting');
@@ -54,27 +81,44 @@ function riskFormattingTest() {
   const parent = last.getParent();
   const added = parent.insertListItem(parent.getChildIndex(last) + 1, last.copy());
   riskSetTextKeepingStyle_(added, 'ADDED: a new bullet copied from the last bullet in this list');
-
   doc.saveAndClose();
-  riskShowText_('Formatting test copy', 'Open this copy and compare the three changed bullets with their neighbors:\n\n' + copyFile.getUrl());
+
+  // Reopen so we compare what was actually saved.
+  doc = DocumentApp.openById(copyFile.getId());
+  const all = riskListItems_(doc.getBody());
+  function find(prefix) {
+    return all.filter(function (li) { return li.getText().indexOf(prefix) === 0; })[0];
+  }
+  return {
+    copyUrl: copyFile.getUrl(),
+    untouched: riskDescribeItem_(find(untouchedText)),
+    methodA: riskDescribeItem_(find('REWRITTEN (method A)')),
+    methodB: riskDescribeItem_(find('REWRITTEN (method B)')),
+    added: riskDescribeItem_(find('ADDED:')),
+  };
 }
 
-// S4: which Gemini models and request shapes work with a free key?
-function riskGeminiTest() {
+// S4: save the key from the menu; the test itself runs from the results page.
+function riskSaveGeminiKey() {
   const ui = DocumentApp.getUi();
-  const props = PropertiesService.getUserProperties();
-  let key = props.getProperty('GEMINI_KEY');
-  if (!key) {
-    const res = ui.prompt(
-      'Gemini test',
-      'Paste your free Gemini API key from Google AI Studio. It is saved only in your private script settings.',
-      ui.ButtonSet.OK_CANCEL
-    );
-    if (res.getSelectedButton() !== ui.Button.OK) return;
-    key = res.getResponseText().trim();
-    props.setProperty('GEMINI_KEY', key);
-  }
+  const res = ui.prompt(
+    'Save Gemini key',
+    'Paste your free Gemini API key from Google AI Studio. It is saved only in your private script settings.',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (res.getSelectedButton() !== ui.Button.OK) return;
+  PropertiesService.getUserProperties().setProperty('GEMINI_KEY', res.getResponseText().trim());
+  ui.alert('Gemini key saved.');
+}
 
+function riskForgetGeminiKey() {
+  PropertiesService.getUserProperties().deleteProperty('GEMINI_KEY');
+  DocumentApp.getUi().alert('Gemini key removed from your script settings.');
+}
+
+function riskGemini_(model) {
+  const key = PropertiesService.getUserProperties().getProperty('GEMINI_KEY');
+  if (!key) return { error: 'No key saved. Use Shortlist → Risk checks → 4. Save Gemini key.' };
   const jsonSchema = {
     type: 'object',
     properties: { greeting: { type: 'string' }, number: { type: 'integer' } },
@@ -85,26 +129,23 @@ function riskGeminiTest() {
     properties: { greeting: { type: 'STRING' }, number: { type: 'INTEGER' } },
     required: ['greeting', 'number'],
   };
-  const report = [riskListModels_(key)];
-  report.push(riskCallGemini_(key, 'A. generateContent + responseSchema', 'models/' + RISK_GEMINI_MODEL + ':generateContent', {
-    contents: [{ parts: [{ text: RISK_PROMPT }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: openApiSchema },
-  }));
-  report.push(riskCallGemini_(key, 'B. generateContent + responseJsonSchema', 'models/' + RISK_GEMINI_MODEL + ':generateContent', {
-    contents: [{ parts: [{ text: RISK_PROMPT }] }],
-    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: jsonSchema },
-  }));
-  report.push(riskCallGemini_(key, 'C. interactions + response_format', 'interactions', {
-    model: RISK_GEMINI_MODEL,
-    input: RISK_PROMPT,
-    response_format: { type: 'text', mime_type: 'application/json', schema: jsonSchema },
-  }, { 'Api-Revision': '2026-05-20' }));
-  riskShowText_('Gemini test results', report.join('\n\n'));
-}
-
-function riskForgetGeminiKey() {
-  PropertiesService.getUserProperties().deleteProperty('GEMINI_KEY');
-  DocumentApp.getUi().alert('Gemini key removed from your script settings.');
+  return {
+    model: model,
+    models: riskListModels_(key),
+    A_generateContent_responseSchema: riskCallGemini_(key, 'models/' + model + ':generateContent', {
+      contents: [{ parts: [{ text: RISK_PROMPT }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: openApiSchema },
+    }),
+    B_generateContent_responseJsonSchema: riskCallGemini_(key, 'models/' + model + ':generateContent', {
+      contents: [{ parts: [{ text: RISK_PROMPT }] }],
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: jsonSchema },
+    }),
+    C_interactions_response_format: riskCallGemini_(key, 'interactions', {
+      model: model,
+      input: RISK_PROMPT,
+      response_format: { type: 'text', mime_type: 'application/json', schema: jsonSchema },
+    }, { 'Api-Revision': '2026-05-20' }),
+  };
 }
 
 function riskListModels_(key) {
@@ -113,17 +154,14 @@ function riskListModels_(key) {
     muteHttpExceptions: true,
   });
   if (res.getResponseCode() !== 200) {
-    return 'MODELS LIST: HTTP ' + res.getResponseCode() + '\n' + res.getContentText().slice(0, 400);
+    return { http: res.getResponseCode(), body: res.getContentText().slice(0, 400) };
   }
-  const models = (JSON.parse(res.getContentText()).models || []).filter(function (m) {
-    return /flash/.test(m.name);
+  return (JSON.parse(res.getContentText()).models || []).map(function (m) {
+    return m.name + ' [' + (m.supportedGenerationMethods || []).join(', ') + ']';
   });
-  return 'MODELS LIST (flash only):\n' + models.map(function (m) {
-    return m.name + '  [' + (m.supportedGenerationMethods || []).join(', ') + ']';
-  }).join('\n');
 }
 
-function riskCallGemini_(key, label, path, body, extraHeaders) {
+function riskCallGemini_(key, path, body, extraHeaders) {
   const started = Date.now();
   const res = UrlFetchApp.fetch(RISK_GEMINI_BASE + path, {
     method: 'post',
@@ -132,16 +170,14 @@ function riskCallGemini_(key, label, path, body, extraHeaders) {
     payload: JSON.stringify(body),
     muteHttpExceptions: true,
   });
-  const ms = Date.now() - started;
   const text = res.getContentText();
-  let answer = text.slice(0, 600);
+  let answer = text.slice(0, 800);
   try {
-    const parts = JSON.parse(text).candidates[0].content.parts;
-    answer = parts.map(function (p) { return p.text; }).join('');
+    answer = JSON.parse(text).candidates[0].content.parts.map(function (p) { return p.text; }).join('');
   } catch (e) {
-    // Not a generateContent reply; show the raw start instead.
+    // Not a generateContent reply; keep the raw start instead.
   }
-  return label + ': HTTP ' + res.getResponseCode() + ' in ' + ms + ' ms\n' + answer;
+  return { http: res.getResponseCode(), ms: Date.now() - started, answer: answer };
 }
 
 // Reads every paragraph and list item, including inside table cells.
@@ -195,6 +231,28 @@ function riskTextStyle_(text) {
   return style;
 }
 
+function riskDescribeItem_(li) {
+  if (!li) return null;
+  const t = li.editAsText();
+  return {
+    text: li.getText().slice(0, 50),
+    font: t.getFontFamily(0),
+    size: t.getFontSize(0),
+    color: t.getForegroundColor(0),
+    bold: t.isBold(0),
+    italic: t.isItalic(0),
+    styleRuns: t.getTextAttributeIndices().length,
+    glyph: String(li.getGlyphType()),
+    nesting: li.getNestingLevel(),
+    listId: li.getListId(),
+    indentStart: li.getIndentStart(),
+    indentFirstLine: li.getIndentFirstLine(),
+    spacingBefore: li.getSpacingBefore(),
+    spacingAfter: li.getSpacingAfter(),
+    lineSpacing: li.getLineSpacing(),
+  };
+}
+
 function riskSetTextKeepingStyle_(item, newText) {
   const text = item.editAsText();
   const attrs = text.getText().length ? text.getAttributes(0) : {};
@@ -214,23 +272,4 @@ function riskListItems_(body) {
     found = body.findElement(DocumentApp.ElementType.LIST_ITEM, found);
   }
   return items;
-}
-
-function riskOpenDocFromPrompt_(title) {
-  const ui = DocumentApp.getUi();
-  const res = ui.prompt(title, 'Paste the link to a Google Doc:', ui.ButtonSet.OK_CANCEL);
-  if (res.getSelectedButton() !== ui.Button.OK) return null;
-  const url = res.getResponseText();
-  const match = url.match(/\/d\/([\w-]{20,})/) || url.match(/[?&]id=([\w-]{20,})/);
-  if (!match) {
-    ui.alert("That doesn't look like a Google Docs link.");
-    return null;
-  }
-  return DocumentApp.openById(match[1]);
-}
-
-function riskShowText_(title, text) {
-  const template = HtmlService.createTemplateFromFile('ui/RiskText');
-  template.text = text;
-  DocumentApp.getUi().showModalDialog(template.evaluate().setWidth(720).setHeight(540), title);
 }

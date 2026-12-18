@@ -1,0 +1,255 @@
+{
+  "template": "Google Docs template gallery: Resume – Coral",
+  "captured": "2026-12-18, risk check S2, with the placeholder text Google ships",
+  "layout": "Single column. Section names are Heading 1; each job is a Heading 2 date line FIRST, then a Heading 3 \"Company Name, Location - Job Title\" line (title in italics), then real bullets. The title has a soft line break (\"Hello\" / \"I’m Your Name\").",
+  "lines": [
+    {
+      "type": "paragraph",
+      "heading": "TITLE",
+      "container": "body",
+      "text": "Hello\rI’m Your Name",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "123 YOUR STREET",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "YOUR CITY, ST 12345",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "(123) 456-7890",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "NO_REPLY@EXAMPLE.COM",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "Skills",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean ac interdum nisi. Sed in consequat mi. Sed pulvinar lacinia felis eu finibus.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "Experience",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "MONTH 20XX - PRESENT",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body",
+      "text": "Company Name, Location - Job Title",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. Sed in consequat mi.",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Sed in consequat mi, sed pulvinar lacinia felis eu finibus.",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "MONTH 20XX - MONTH 20XX",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body",
+      "text": "Company Name, Location - Job Title",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. Sed in consequat mi. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "MONTH 20XX - MONTH 20XX",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body",
+      "text": "Company Name, Location - Job Title",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. Sed in consequat mi. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Sed pulvinar lacinia felis eu finibus. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "Education",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "MONTH 20XX - MONTH 20XX",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body",
+      "text": "College Name, Location - Degree",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "Awards",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. ",
+      "bold": "none",
+      "italic": "none"
+    }
+  ]
+}

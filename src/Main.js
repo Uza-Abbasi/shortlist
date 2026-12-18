@@ -8,9 +8,7 @@ function onOpen() {
     .addItem('Hello', 'showHello')
     .addSubMenu(ui.createMenu('Risk checks (temporary)')
       .addItem('1. Copy test', 'riskCopyTest')
-      .addItem('2. Dump resume lines', 'riskDumpLines')
-      .addItem('3. Formatting test', 'riskFormattingTest')
-      .addItem('4. Gemini test', 'riskGeminiTest')
+      .addItem('4. Save Gemini key', 'riskSaveGeminiKey')
       .addItem('Forget Gemini key', 'riskForgetGeminiKey'))
     .addToUi();
 }

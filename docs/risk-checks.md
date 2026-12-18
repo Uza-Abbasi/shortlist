@@ -11,11 +11,37 @@ Results of the checks in design §12, run on 2026-12-18 in "Shortlist (dev)".
 
 ## S2 Real resume layouts
 
-_Pending._
+Four docs were created from the Google Docs template gallery (Resume: Spearmint, Coral, Swiss, Serif) and read with the dev reader. They were left with Google's placeholder text, because the layout is what the parser depends on. The line lists are saved in `tests/fixtures/resumes/`.
+
+| Template | Layout | Job descriptions | Job lines |
+|---|---|---|---|
+| Spearmint | single column | real bullets | Heading 2 "Company, Location - Title", then a Normal date line |
+| Coral | single column | real bullets | Heading 2 date line **first**, then Heading 3 "Company, Location - Title" |
+| Swiss | 2-column table, one row per section (name left, content right) | **one plain paragraph** | Heading 2 "Company / Title", then Heading 3 "dates, LOCATION" |
+| Serif | 2-column table (main column left, sidebar right) | **one plain paragraph** | Heading 2 "Company, Location — Title", then a Heading 3 date line |
+
+What this changed in design §6.1:
+
+1. **Not every resume has bullets.** Two of the four templates describe each job in a plain paragraph. New rule: in a job with no list items, each paragraph after the header is one bullet. Typed "•" or "-" markers are kept in the document and never sent to the AI.
+2. **Heading styles are used below section level.** Every template uses Heading 2–3 for job and date lines, so the old rule ("any heading style is a section heading") would have broken every job. New rule: the section style is the shallowest heading level used on two or more lines, plus a list of common section names for resumes that use bold Normal text.
+3. **Education looks exactly like a job** in all four templates. Jobs under Education and similar sections now start as Not a job.
+4. **Messy text:** templates contain zero-width characters (Serif), soft line breaks inside the title (Swiss "Your⏎Name", Coral "Hello⏎I'm Your Name") and decorative lines ("ㅡ" in Swiss). The parser cleans these first.
+5. Dates share a line with a location (Swiss), and the date line comes before the company line in Coral. Existing rules already cover both, and the T2.2 tests now include them.
+6. In the 2-column tables, reading cells row by row, left to right gives the right order. Each job sits in a single cell, so whole-job removal works.
 
 ## S3 Keeping formatting when text is replaced
 
-_Pending._
+Run on copies of the Spearmint and Coral template docs. Each copy has a bullet rewritten two ways and one added bullet. The copies are "Shortlist formatting test – Resume" in Drive.
+
+| Method | Spearmint | Coral |
+|---|---|---|
+| A: `setText`, then reapply the first character's attributes | **Wrong:** smaller and grey (fixed size 10, #666666 applied) | **Wrong:** turned italic |
+| B: `insertText(0, new)`, then delete the old text | Matches its neighbors | Matches its neighbors |
+| Added: `insertListItem(i + 1, last.copy())`, then new text | Matches its neighbors | Matches its neighbors |
+
+Method A reads attributes that don't reflect what's shown, then fixes them in place. Method B lets the new text take on the old text's formatting, including styles that come from the template's named styles.
+
+**Decision for T3.6:** rewrites use method B. Added bullets are a copy of the job's last bullet, with the text replaced by method B.
 
 ## S4 Gemini free tier
 

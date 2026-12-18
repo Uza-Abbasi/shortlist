@@ -1,0 +1,305 @@
+{
+  "template": "Google Docs template gallery: Resume – Swiss",
+  "captured": "2026-12-18, risk check S2, with the placeholder text Google ships",
+  "layout": "Whole resume in a 2-column table, one row per section: section name (Heading 1, after a decorative \"ㅡ\" line) in the left cell, content in the right cell. Each job is a Heading 2 \"Company Name / Job Title\" line, a Heading 3 \"dates, LOCATION\" line, then ONE plain paragraph — no bullets.",
+  "lines": [
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": ""
+    },
+    {
+      "type": "paragraph",
+      "heading": "TITLE",
+      "container": "body>t1.r0.c0",
+      "text": "Your\rName",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "SUBTITLE",
+      "container": "body>t1.r0.c0",
+      "text": "Creative Director",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r0.c1",
+      "text": ""
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body>t1.r0.c1",
+      "text": "Your Name",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r0.c1",
+      "text": "123 Your Street",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r0.c1",
+      "text": "Your City, ST 12345",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r0.c1",
+      "text": "123.456.7890",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r0.c1",
+      "text": "no_reply@example.com",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r1.c0",
+      "text": "ㅡ",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body>t1.r1.c0",
+      "text": "Skills",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r1.c1",
+      "text": ""
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r1.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean ac interdum nisi. Sed in consequat mi. Sed pulvinar lacinia felis eu finibus.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r2.c0",
+      "text": "ㅡ",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body>t1.r2.c0",
+      "text": "Experience",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r2.c1",
+      "text": ""
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body>t1.r2.c1",
+      "text": "Company Name / Job Title",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body>t1.r2.c1",
+      "text": "MONTH 20XX - PRESENT, LOCATION",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r2.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean ac interdum nisi. Sed in consequat mi. Sed in consequat mi, sed pulvinar lacinia felis eu finibus.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body>t1.r2.c1",
+      "text": "Company Name / Job Title",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body>t1.r2.c1",
+      "text": "MONTH 20XX - MONTH 20XX, LOCATION",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r2.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean ac interdum nisi. Sed in consequat mi. ",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body>t1.r2.c1",
+      "text": "Company Name / Job Title",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body>t1.r2.c1",
+      "text": "MONTH 20XX - MONTH 20XX, LOCATION",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r2.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean ac interdum nisi. Sed in consequat mi. Sed pulvinar lacinia felis eu finibus. ",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r3.c0",
+      "text": "ㅡ",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body>t1.r3.c0",
+      "text": "Education",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r3.c1",
+      "text": ""
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body>t1.r3.c1",
+      "text": "School Name / Degree",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body>t1.r3.c1",
+      "text": "MONTH 20XX - MONTH 20XX, LOCATION",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r3.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body>t1.r3.c1",
+      "text": "School Name / Degree",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING3",
+      "container": "body>t1.r3.c1",
+      "text": "MONTH 20XX - MONTH 20XX, LOCATION",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r3.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r4.c0",
+      "text": "ㅡ",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body>t1.r4.c0",
+      "text": "Awards",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r4.c1",
+      "text": ""
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body>t1.r4.c1",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean ac interdum nisi. Sed in consequat mi. Sed pulvinar lacinia felis eu finibus.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": ""
+    }
+  ]
+}

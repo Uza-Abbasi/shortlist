@@ -1,0 +1,243 @@
+{
+  "template": "Google Docs template gallery: Resume – Spearmint",
+  "captured": "2026-12-18, risk check S2, with the placeholder text Google ships",
+  "layout": "Single column. Section names are Heading 1; each job is a Heading 2 \"Company, Location - Job Title\" line, then a Normal date line, then real bullets.",
+  "lines": [
+    {
+      "type": "paragraph",
+      "heading": "TITLE",
+      "container": "body",
+      "text": "Your Name",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "SUBTITLE",
+      "container": "body",
+      "text": "Industrial Designer",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "123 Your Street",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Your City, ST 12345",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "(123) 456-7890",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "no_reply@example.com",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "SKILLS",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. ",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "EXPERIENCE",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "Company Name, Location - Job Title",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "MONTH 20XX - PRESENT",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. Sed in consequat mi.",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "Company Name, Location - Job Title",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "MONTH 20XX - MONTH 20XX",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. Sed in consequat mi. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "Company Name, Location - Job Title",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "MONTH 20XX - MONTH 20XX",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "listItem",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi. Sed in consequat mi. ",
+      "bold": "none",
+      "italic": "none",
+      "glyph": "BULLET",
+      "nesting": 0
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "EDUCATION",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING2",
+      "container": "body",
+      "text": "School Name, Location - Degree",
+      "bold": "none",
+      "italic": "some"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "MONTH 20XX - MONTH 20XX",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "HEADING1",
+      "container": "body",
+      "text": "AWARDS",
+      "bold": "all",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+      "bold": "none",
+      "italic": "none"
+    },
+    {
+      "type": "paragraph",
+      "heading": "NORMAL",
+      "container": "body",
+      "text": "Aenean ac interdum nisi.",
+      "bold": "none",
+      "italic": "none"
+    }
+  ]
+}

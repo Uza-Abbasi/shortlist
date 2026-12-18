@@ -130,10 +130,13 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 
 ### T2.2 Resume parser (`parseResume`)
 - **Tests** use the S2 fixtures plus hand-made line lists:
-  - company above title; title above company; one-line headers
+  - the four template fixtures (`tests/fixtures/resumes/`). Their dates are Google's placeholder "MONTH 20XX", so the test first swaps in real dates
+  - company above title; title above company (Coral: date line first); one-line headers; a date on the same line as a location (Swiss)
   - labels inside a job ("Key projects:")
-  - section headings ending a job
-  - education with dates, which is parsed as a job so the user can mark it Not a job
+  - section headings ending a job: Heading 1 sections with Heading 2–3 job and date lines, and bold Normal section names from the §6.1 list
+  - jobs with no list items: each paragraph is one bullet; a typed "•" or "-" marker is stripped from the text and remembered
+  - education and other §6.1 sections start as Not a job; a saved choice wins
+  - zero-width characters and soft line breaks cleaned; decoration-only lines ("ㅡ") treated as empty
   - a job split across table cells (`removable: false`)
   - empty lines and `trailingBlank`
   - `locked` and `ignored` from prefs
@@ -264,8 +267,8 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 2. **Copy:** `buildFileName` plus `dedupeName` against the folder's names.
 3. **Re-scan the copy:** compare IDs and text with the reviewed model, and stop and trash the copy if they differ.
 4. **Apply changes, in design §9 order:**
-   1. rewrites, using the S3 method
-   2. adds
+   1. rewrites: insert the new text, then delete the old (S3 method B), keeping any typed marker
+   2. adds: a copy of the job's last bullet (list item or paragraph), then the same text replacement
    3. bullet removals, then labels left empty
    4. job removals plus `trailingBlank`
    5. clear instead of delete for a container's last paragraph

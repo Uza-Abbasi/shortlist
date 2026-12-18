@@ -165,14 +165,25 @@ IDs are positional (J1, J1.B1…) and assigned on each scan. Saved per-job setti
 
 ### 6.1 Rules
 
-- **Bullet:** a real Google Docs list item (`ListItem`). Typed dashes or "•" characters are not bullets. The scan screen explains this when nothing is found.
-- **Job anchor:** a non-list line containing a **date range**, matched by a date detector that handles, e.g.:
+These rules were revised after checking four of Google Docs' resume templates (risk check S2, `docs/risk-checks.md`).
+
+- **Clean text first.** Zero-width characters are removed (Google's templates contain them) and soft line breaks become spaces. A line with no letters or digits (blank, or a decoration such as "ㅡ") counts as empty.
+- **Section heading:** a non-list line without a date range that is either:
+  - in the document's **section style**: the shallowest heading level (Heading 1–6) used on two or more lines. All four templates use Heading 1 for sections and Heading 2–3 for job and date lines, so those deeper levels are ordinary lines; or
+  - a short line (four words or fewer) whose text, ignoring case and a final colon, is a common section name: Experience, Work Experience, Professional Experience, Employment, Education, Skills, Projects, Summary, Profile, Awards, Honors, Certifications, Licenses, Languages, Volunteer, Leadership, Publications, Interests. This catches resumes that use bold Normal text instead of heading styles.
+
+  Title and Subtitle lines count as section headings too. A section heading ends the current job and never belongs to one.
+- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Red Bank, NJ"). Heading-styled lines count. The date detector handles, e.g.:
   - `2021 – Present`, `2021 - Current`, `2018–2021`, `2019–21`
   - `Jan 2020 – Mar 2022`, `January 2020 to March 2022`, `01/2020 – 03/2022`
   - `Summer 2017`, `Fall 2016`
-- **Job header:** the anchor line, plus the non-list lines directly before it (back to the previous job's last bullet or a section heading) and directly after it (up to the first bullet). This covers "Company" / "Title · Dates" header layouts in either order.
-- **Label:** a non-list, non-date line between a job's bullets (e.g. "Key projects:"). Labels belong to their job, are never sent to the AI for changes, and are removed only when every bullet under them is removed, or the whole job is.
-- **Section heading:** a line with a heading style (Heading 1–6, Title, Subtitle). It ends the current job and never belongs to one.
+- **Job header:** the anchor line, plus the non-list lines next to it that look like header lines: heading-styled, or short (eight words or fewer, no final period). In a job with list items, every non-list line between the anchor and the first list item is a header line. This covers the date line coming before or after the company line (both occur in the templates).
+- **Bullets:** the lines Shortlist reviews and rewrites.
+  - In a job with **list items**, its bullets are its list items (real Google Docs bullets).
+  - In a job with **no list items**, each plain paragraph after the header is one bullet. Two of the four templates (Swiss, Serif) describe each job in a paragraph, and resumes pasted from Word or a PDF often use typed "•" or "-" characters. A typed marker at the start ("•", "-", "–", "*", "·" or "▪", then a space) stays in the document and is never sent to the AI.
+- **Label:** a non-list, non-date line between a job's list items (e.g. "Key projects:"). Labels belong to their job, are never sent to the AI for changes, and are removed only when every bullet under them is removed, or the whole job is.
+- **Starts as Not a job:** a job under a section named Education, Certifications, Licenses, Awards, Honors, Languages or Skills. All four templates format education entries exactly like jobs. The user can untick Not a job on the scan screen, and a saved choice wins.
+- Lines that fit none of these rules are left as they are and never removed.
 - Empty lines are ignored for grouping. When a whole job is removed, one empty line that follows it is removed too, so spacing stays even.
 
 ### 6.2 The scan screen is the safety net
@@ -181,7 +192,7 @@ Resume layouts vary too much for any rule set to be perfect. The scan screen sho
 
 ### 6.3 Tables
 
-Many templates lay out resumes with tables. The reader walks table cells in order. If a job's lines all sit in one container (the body or a single cell), whole-job removal works normally. If they span containers (e.g. header in one cell, bullets in another), the job is marked `removable: false`: its bullets can still change, but whole-job removal is never offered.
+Many templates lay out resumes with tables. Two of the four checked put the whole resume in a 2-column table: Swiss puts section names in the left cell and content in the right, one row per section; Serif puts the main column in the left cell and a sidebar in the right. The reader walks cells row by row, left to right, which gives the right reading order for both. If a job's lines all sit in one container (the body or a single cell), whole-job removal works normally. If they span containers (e.g. header in one cell, bullets in another), the job is marked `removable: false`: its bullets can still change, but whole-job removal is never offered.
 
 ## 7. Prompt
 
@@ -265,8 +276,8 @@ Input: the reply text, the model and the level. Output: normalized suggestions a
 1. Find the output folder, creating "Tailored resumes" next to the original if needed. Copy the resume into it with the file name from the file namer.
 2. Re-scan the copy with the same reader and parser. If its jobs and bullets don't match the model that was reviewed (IDs and text), **stop**, trash the copy, and tell the user their resume changed during review.
 3. Apply in this order:
-   1. **Rewrites:** read the text attributes at the bullet's first character, call `setText`, then reapply those attributes to the whole text. List style, nesting and spacing are unchanged.
-   2. **Adds:** insert a copy of the job's last bullet right after it (so it inherits list, glyph, indent and font), then set its text. Added bullets go in the order the user approved them.
+   1. **Rewrites:** insert the new text at the start of the bullet (after a typed marker, if any), then delete the old text. The new text takes on the old text's formatting, and list style, nesting and spacing are unchanged. Risk check S3 chose this method: `setText` plus reapplying the first character's attributes changed the size and color on one template and made the text italic on another.
+   2. **Adds:** insert a copy of the job's last bullet right after it, then replace its text the same way. A list item keeps its list, glyph and indent; a paragraph keeps its paragraph style. Added bullets go in the order the user approved them.
    3. **Bullet removals.** Then remove any label left with no bullets under it.
    4. **Job removals:** header lines, labels, bullets and one following empty line.
    5. A container's last paragraph can't be deleted in Google Docs, so it is cleared instead.
