@@ -41,7 +41,18 @@
    - Link to your resume (a Google Doc the user can edit).
    - Default level: *Bullets and whole jobs* (default) or *Bullets only*.
    - AI mode: *Copy-paste with any chatbot* (default) or *Gemini key*. With a key, the dialog shows a short note that Google may use free-tier requests to improve its products, plus a link to create a key.
-3. **Allow access.** Google shows "Google hasn't verified this app" once. The README shows screenshots of *Advanced → Go to Shortlist (unsafe) → Allow*.
+3. **Allow access (one time).** Nothing has to be turned on beforehand, and the code editor never opens. The Shortlist menu appears as soon as the copied doc opens. The first time the user clicks a menu item, Google asks for permission:
+   - *Authorization required* → choose your Google account
+   - *Google hasn't verified this app* → *Advanced* → *Go to Shortlist (unsafe)*
+   - The permission list → *Allow*. The list covers:
+     - viewing and editing Google Docs
+     - Drive files, to make the copy and the PDF
+     - showing pop-up windows
+     - connecting to an external service, which is used only in Gemini mode but is asked for up front, because Google requests all permissions at once
+
+   The README shows a screenshot of each screen and explains each permission in plain words. Its troubleshooting section covers two known blockers:
+   - **Work or school Google accounts** whose admin blocks unverified scripts. Fix: use a personal Gmail account.
+   - **Several Google accounts signed in to one browser**, which can stop Apps Script pop-ups from opening. Fix: use a browser profile or private window with just one account.
 4. **Check the scan.** Shortlist lists the jobs and bullets it found, e.g. *"Found 4 jobs, 19 bullets"*. For each job the user can tick:
    - **Always keep:** the job can never be removed, but its bullets can still change.
    - **Not a job:** ignored entirely, so it isn't sent to the AI and is never changed (e.g. an education entry with dates).
@@ -293,7 +304,10 @@ legacy/Code.gs           Dual v1.1, kept for history
 README.md  LICENSE (MIT)  package.json (test script only)  .github/workflows/test.yml
 ```
 
-**Owner's one-time publishing step:** create the public Shortlist doc, push the script to it with clasp, share it as "Anyone with the link can view", and put its `/copy` link in the README.
+**Owner's one-time publishing step:**
+1. Turn on the Apps Script API at script.google.com/home/usersettings. clasp needs this, and only the owner does this step; people who copy Shortlist never do.
+2. Create the public Shortlist doc and push the script to it with clasp.
+3. Share it as "Anyone with the link can view", and put its `/copy` link in the README.
 
 ## 14. Later (not v1)
 
