@@ -1,0 +1,121 @@
+```json
+{
+  "jobs": [
+    {
+      "id": "J3",
+      "action": "remove",
+      "reason": "Early 2017 internship adds little value for a 5+ year senior role."
+    }
+  ],
+  "bullets": [
+    {
+      "id": "J1.B1",
+      "action": "keep",
+      "reason": "Shows executive reporting cadence directly relevant to senior pricing recommendations."
+    },
+    {
+      "id": "J1.B2",
+      "action": "rewrite",
+      "text": "Partnered with cross-functional teams to plan 12 new communities",
+      "reason": "Aligns phrasing with posting's focus on partnering across departments."
+    },
+    {
+      "id": "J1.B3",
+      "action": "remove",
+      "reason": "Construction scheduling rollout is less relevant to pricing strategy."
+    },
+    {
+      "id": "J1.B4",
+      "action": "keep",
+      "reason": "Shows homebuilder market research informing product decisions."
+    },
+    {
+      "id": "J1.B5",
+      "action": "keep",
+      "reason": "Demonstrates high-stakes financial modeling for executive decision-making."
+    },
+    {
+      "id": "J1.B6",
+      "action": "rewrite",
+      "text": "Built product cost and margin models that identified $2.1M in savings across 8 floor plans",
+      "reason": "Highlights margin decisions mentioned in the posting without adding facts."
+    },
+    {
+      "id": "J1.B7",
+      "action": "keep",
+      "reason": "Direct match for setting base prices and building sales pace models."
+    },
+    {
+      "id": "J1.B8",
+      "action": "keep",
+      "reason": "Matches Excel, Power BI, and recurring report automation requirements."
+    },
+    {
+      "id": "J1.B9",
+      "action": "keep",
+      "reason": "Demonstrates leadership and measurable impact in homebuilding operations."
+    },
+    {
+      "id": "J2.B1",
+      "action": "keep",
+      "reason": "Builds total years of FP&A and forecasting experience past the 5+ year bar."
+    },
+    {
+      "id": "J2.B2",
+      "action": "keep",
+      "reason": "Shows cross-functional partnership and quantifiable financial impact."
+    },
+    {
+      "id": "J2.B3",
+      "action": "keep",
+      "reason": "Reinforces dashboard creation and analytical reporting skills."
+    },
+    {
+      "id": "J2.B4",
+      "action": "keep",
+      "reason": "Supports FP&A background and multi-team coordination."
+    },
+    {
+      "id": "J3.B1",
+      "action": "remove",
+      "reason": "Part of removed 2017 banking internship; outdated for senior pricing role."
+    },
+    {
+      "id": "J3.B2",
+      "action": "remove",
+      "reason": "Administrative intern task; irrelevant to a senior analyst position."
+    }
+  ],
+  "add": [],
+  "gaps": [
+    {
+      "requirement": "SQL experience required",
+      "reason": "Resume lists Excel and Power BI, but does not mention SQL."
+    },
+    {
+      "requirement": "Experience leading a team or mentoring junior analysts",
+      "reason": "Resume shows project leadership, not people management or mentoring."
+    },
+    {
+      "requirement": "Setting lot premiums",
+      "reason": "Resume mentions base prices in 12 communities, not lot premiums."
+    },
+    {
+      "requirement": "Analyze competitor pricing and local market data",
+      "reason": "Only appears in the removed 2017 banking internship bullet."
+    },
+    {
+      "requirement": "Bachelor's degree in finance, economics or a related field",
+      "reason": "No education section is shown on this resume excerpt."
+    }
+  ],
+  "cut_first": [
+    "J2.B4",
+    "J2.B2",
+    "J1.B9",
+    "J1.B4",
+    "J1.B5"
+  ]
+}
+
+```
