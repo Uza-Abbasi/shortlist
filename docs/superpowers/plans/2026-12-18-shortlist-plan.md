@@ -56,6 +56,9 @@ buildFileName({ base, company, role, includeCompany, includeRole, dateFormat, da
 //   dateFormat: null | 'year' | 'monthYear' | 'full' | 'sortable'
 dedupeName(name, existingNames)        // → 'name', 'name (2)', ...
 
+// WordMarks.js (pure, T3.5)
+markAddedWords(source, text)           // → [{ text, added: bool }] covering all of text
+
 // Review decisions (from Review dialog to ResumeWriter)
 // { jobs: { J3: 'remove' }, bullets: { 'J1.B2': { action: 'rewrite', text } }, adds: [{ job, text }] }
 ```
@@ -259,6 +262,9 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
   - Keep, Rewrite (crossed-out original, new text), Remove or Add
   - reason, flags and the formatting note
   - Accept / Edit / Reject
+- **Added-word highlight** (design §3, Review): write a pure `markAddedWords(source, text)` in `src/WordMarks.js`, test-first in `tests/wordmarks.test.js`. It returns the text as segments `[{ text, added }]`, comparing words regardless of case and punctuation.
+  - Tests include the two real cases from T2.8. ChatGPT J1.B4 marks "and pricing decisions"; Gemini J1.B6 marks "and margin". A rewrite that only reorders words marks nothing.
+  - The card highlights added segments on the AI's text only (rewrites and Adds; an Add's source is the note plus that job's bullets). Editing the text removes the highlight.
 - **Cut first:** a ranked list with Remove buttons, which update the cards.
 - **Manual mode:** all Keep and editable; no gaps, rewrites or cut-first list.
 - Output: the decisions object.

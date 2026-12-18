@@ -93,11 +93,12 @@ Settings can be reopened at any time: change the resume, the default level, the 
    - **Gaps first.** Requirements the resume doesn't show, each with *Add what you have*. The user writes rough notes, then clicks **Update suggestions**. This runs the AI again, with one more paste in copy-paste mode or one click in Gemini mode, and the AI returns **Add** suggestions for new bullets under the job that fits best. Gaps come first so notes are added before any approvals; approvals made before an update are kept for suggestions that didn't change.
    - **Per job:** a suggested whole-job removal (if any), then each bullet with its suggestion:
      - **Keep**
-     - **Rewrite:** original crossed out, new text below, reason
+     - **Rewrite:** original crossed out, new text below with added words highlighted, reason
      - **Remove:** with reason
      - **Add:** from gap notes
 
      Each has **Accept / Edit / Reject**.
+   - **Added words are highlighted.** In the AI's new text, every word that isn't in the source is highlighted (ignoring case and punctuation). The source is the original bullet, or for an Add, the user's note plus that job's bullets. This shows small additions the flags can't catch, such as "guide product design" becoming "guide product and pricing decisions". Once the user edits the text, the highlight goes away, since the words are now theirs.
    - **Flags** on suggestions:
      - *Check: new number:* a number in the new text that isn't in the source (the original bullet, or the user's note plus that job's bullets for an Add).
      - *Check: number changed or dropped:* a number from the original is missing or written differently (e.g. "$2.1M" → "$2.1 million").
