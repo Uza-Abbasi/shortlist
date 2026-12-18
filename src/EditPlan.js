@@ -1,0 +1,53 @@
+/**
+ * Shortlist — edit plan (pure: no Google services).
+ * Turns the approved decisions into the lines the writer rewrites or deletes
+ * (design §9), and checks the copy still matches the reviewed resume.
+ */
+
+/**
+ * @param {object} model      from parseResume (of the copy being edited)
+ * @param {{jobs?: Object<string, 'remove'>, bullets?: Object<string, {action: string, text?: string}>}} decisions
+ * @return {{rewrites: Array<{i: number, text: string, marker: string}>, removals: number[]}}
+ *   removals are line numbers, from the bottom up.
+ */
+function planEdits(model, decisions) {
+  const jobDecisions = (decisions && decisions.jobs) || {};
+  const bulletDecisions = (decisions && decisions.bullets) || {};
+  const rewrites = [];
+  const removals = new Set();
+
+  model.jobs.forEach((job) => {
+    if (jobDecisions[job.id] === 'remove' && !job.locked && job.removable) {
+      job.headerLines.forEach((i) => removals.add(i));
+      job.labels.forEach((l) => removals.add(l.i));
+      job.bullets.forEach((b) => removals.add(b.i));
+      if (job.trailingBlank !== null && job.trailingBlank !== undefined) removals.add(job.trailingBlank);
+      return;
+    }
+    const removed = new Set();
+    job.bullets.forEach((b) => {
+      const d = bulletDecisions[b.id];
+      if (!d) return;
+      if (d.action === 'remove') {
+        removals.add(b.i);
+        removed.add(b.id);
+      } else if (d.action === 'rewrite' && /[\p{L}\p{N}]/u.test(String(d.text || ''))) {
+        rewrites.push({ i: b.i, text: String(d.text).trim(), marker: b.marker || '' });
+      }
+    });
+    // A label goes only when it had bullets and every one of them is removed.
+    job.labels.forEach((l) => {
+      if (l.bulletIds.length && l.bulletIds.every((id) => removed.has(id))) removals.add(l.i);
+    });
+  });
+  return { rewrites, removals: Array.from(removals).sort((a, b) => b - a) };
+}
+
+/** True if both models have the same jobs and bullets (IDs, headers and text). */
+function sameResume(a, b) {
+  return JSON.stringify(resumeFingerprint_(a)) === JSON.stringify(resumeFingerprint_(b));
+}
+
+function resumeFingerprint_(model) {
+  return model.jobs.map((j) => [j.id, j.header, j.bullets.map((b) => [b.id, b.text])]);
+}

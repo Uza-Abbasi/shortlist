@@ -1,0 +1,58 @@
+// T3.6 Edit plan: turns the approved decisions into the exact lines the writer
+// rewrites or deletes, and checks the copy still matches the reviewed resume.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadSrc } = require('./helpers/loadSrc');
+const { P, LI, number, fictional } = require('./helpers/lines');
+
+const { parseResume, planEdits, sameResume } = loadSrc('ResumeParser.js', 'EditPlan.js');
+
+const model = parseResume(number(fictional()), {});
+const job = (id) => model.jobs.find((j) => j.id === id);
+const line = (bulletId) => model.jobs.flatMap((j) => j.bullets).find((b) => b.id === bulletId).i;
+const desc = (list) => list.slice().sort((a, b) => b - a);
+
+test('an accepted rewrite becomes a rewrite of that line', () => {
+  const plan = planEdits(model, { bullets: { 'J1.B2': { action: 'rewrite', text: 'Led cross-department planning' } } });
+  assert.deepEqual(plan.rewrites, [{ i: line('J1.B2'), text: 'Led cross-department planning', marker: '' }]);
+  assert.deepEqual(plan.removals, []);
+});
+
+test('bullet removals come back from the bottom up', () => {
+  const plan = planEdits(model, { bullets: { 'J1.B1': { action: 'remove' }, 'J2.B3': { action: 'remove' } } });
+  assert.deepEqual(plan.removals, [line('J2.B3'), line('J1.B1')]);
+});
+
+test('a label goes only when every bullet under it is removed', () => {
+  const label = job('J1').labels[0];
+  const some = planEdits(model, { bullets: { 'J1.B4': { action: 'remove' } } });
+  assert.ok(!some.removals.includes(label.i));
+  const all = {};
+  label.bulletIds.forEach((id) => { all[id] = { action: 'remove' }; });
+  assert.ok(planEdits(model, { bullets: all }).removals.includes(label.i));
+});
+
+test('a removed job takes its header, labels, bullets and one blank line after it, and its bullet decisions are ignored', () => {
+  const j3 = job('J3');
+  const plan = planEdits(model, { jobs: { J3: 'remove' }, bullets: { 'J3.B1': { action: 'rewrite', text: 'x' } } });
+  assert.deepEqual(plan.rewrites, []);
+  assert.deepEqual(plan.removals, desc(j3.headerLines.concat(j3.bullets.map((b) => b.i), [j3.trailingBlank])));
+});
+
+test('typed markers are passed to the writer, and unknown IDs or blank rewrites are ignored', () => {
+  const m = parseResume(number([P('Acme — Analyst'), P('2020 – 2022'), P('• Built models'), P('• Ran audits')]), {});
+  const plan = planEdits(m, { jobs: { J9: 'remove' }, bullets: { 'J1.B1': { action: 'rewrite', text: 'Built pricing models' }, 'J1.B2': { action: 'rewrite', text: ' ' }, 'J7.B1': { action: 'remove' } } });
+  assert.deepEqual(plan.rewrites, [{ i: 2, text: 'Built pricing models', marker: '• ' }]);
+  assert.deepEqual(plan.removals, []);
+});
+
+test('sameResume: true for the same jobs and bullets, false when anything changed', () => {
+  const again = parseResume(number(fictional()), {});
+  assert.equal(sameResume(model, again), true);
+  const edited = number(fictional());
+  edited[11] = Object.assign({}, edited[11], { text: 'Coordinated planning for 13 new communities' });
+  assert.equal(sameResume(model, parseResume(edited, {})), false);
+  const longer = number(fictional().concat([]));
+  longer.splice(12, 0, Object.assign({}, longer[12], { text: 'A new bullet' }));
+  assert.equal(sameResume(model, parseResume(number(longer.map(({ i, ...rest }) => rest)), {})), false);
+});
