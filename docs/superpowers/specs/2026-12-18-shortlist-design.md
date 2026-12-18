@@ -142,7 +142,7 @@ Every part passes around one plain-data model:
 }
 ```
 
-IDs are positional (J1, J1.B1…) and assigned on each scan. Saved per-job settings (Always keep / Not a job) are matched by the job's normalized header text, so they survive edits elsewhere in the resume.
+IDs are positional (J1, J1.B1…) and assigned on each scan. Saved per-job settings (Always keep / Not a job) are matched by the job's normalized header text (ignoring case, punctuation and dates), so they survive edits elsewhere in the resume and changes like "Present" → "2026".
 
 ### 5.2 Components
 
@@ -169,20 +169,20 @@ These rules were revised after checking four of Google Docs' resume templates (r
 
 - **Clean text first.** Zero-width characters are removed (Google's templates contain them) and soft line breaks become spaces. A line with no letters or digits (blank, or a decoration such as "ㅡ") counts as empty.
 - **Section heading:** a non-list line without a date range that is either:
-  - in the document's **section style**: the shallowest heading level (Heading 1–6) used on two or more lines. All four templates use Heading 1 for sections and Heading 2–3 for job and date lines, so those deeper levels are ordinary lines; or
-  - a short line (four words or fewer) whose text, ignoring case and a final colon, is a common section name: Experience, Work Experience, Professional Experience, Employment, Education, Skills, Projects, Summary, Profile, Awards, Honors, Certifications, Licenses, Languages, Volunteer, Leadership, Publications, Interests. This catches resumes that use bold Normal text instead of heading styles.
+  - in the document's **section style**: the shallowest heading level (Heading 1–6) used on two or more lines, not counting date lines or the lines right next to one (those are job headers). All four templates use Heading 1 for sections and Heading 2–3 for job and date lines, so those deeper levels are ordinary lines; or
+  - a short line (four words or fewer) made only of common section words, ignoring case, "and", "&" and a final colon. At least one word must be a section name (Experience, Employment, Education, Skills, Projects, Summary, Profile, Awards, Honors, Certifications, Certificates, Licenses, Languages, Volunteer, Volunteering, Leadership, Publications, Interests); the others may be Work, Professional, Relevant, History, Technical, Career or Additional. So "Work Experience", "Technical Skills" and "Honors and Awards" all count. This catches resumes that use bold Normal text instead of heading styles.
 
   Title and Subtitle lines count as section headings too. A section heading ends the current job and never belongs to one.
-- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Red Bank, NJ"). Heading-styled lines count. The date detector handles, e.g.:
+- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Red Bank, NJ"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
   - `2021 – Present`, `2021 - Current`, `2018–2021`, `2019–21`
   - `Jan 2020 – Mar 2022`, `January 2020 to March 2022`, `01/2020 – 03/2022`
   - `Summer 2017`, `Fall 2016`
-- **Job header:** the anchor line, plus the non-list lines next to it that look like header lines: heading-styled, or short (eight words or fewer, no final period). In a job with list items, every non-list line between the anchor and the first list item is a header line. This covers the date line coming before or after the company line (both occur in the templates).
+- **Job header:** the anchor line, plus the non-list lines next to it that look like header lines: heading-styled, or short (eight words or fewer, no final period). In a job with list items, every non-list line between the anchor and the first list item is a header line. In a job with no list items, the heading-styled lines after the anchor are header lines, plus one short plain line when there are no header lines before the anchor (the company line, when the date comes first). This covers the date line coming before or after the company line (both occur in the templates).
 - **Bullets:** the lines Shortlist reviews and rewrites.
   - In a job with **list items**, its bullets are its list items (real Google Docs bullets).
   - In a job with **no list items**, each plain paragraph after the header is one bullet. Two of the four templates (Swiss, Serif) describe each job in a paragraph, and resumes pasted from Word or a PDF often use typed "•" or "-" characters. A typed marker at the start ("•", "-", "–", "*", "·" or "▪", then a space) stays in the document and is never sent to the AI.
 - **Label:** a non-list, non-date line between a job's list items (e.g. "Key projects:"). Labels belong to their job, are never sent to the AI for changes, and are removed only when every bullet under them is removed, or the whole job is.
-- **Starts as Not a job:** a job under a section named Education, Certifications, Licenses, Awards, Honors, Languages or Skills. All four templates format education entries exactly like jobs. The user can untick Not a job on the scan screen, and a saved choice wins.
+- **Starts as Not a job:** a job under a section whose name includes Education, Certifications, Certificates, Licenses, Awards, Honors, Languages or Skills (so "Technical Skills" and "Honors and Awards" count). All four templates format education entries exactly like jobs. The user can untick Not a job on the scan screen, and a saved choice wins.
 - Lines that fit none of these rules are left as they are and never removed.
 - Empty lines are ignored for grouping. When a whole job is removed, one empty line that follows it is removed too, so spacing stays even.
 
