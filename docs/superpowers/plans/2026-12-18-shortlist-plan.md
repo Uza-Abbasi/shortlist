@@ -28,33 +28,41 @@ Apps Script files share one global scope, so modules are plain top-level functio
 
 ```js
 // ResumeParser.js (pure)
-findDateRange(text)                    // → { start, end } match or null
-normalizeHeader(text)                  // → key used to save Always keep / Not a job
+findDateRange(text)                    // → { start, end|null, index, length } or null
+normalizeHeader(text)                  // → key for saved choices; ignores case, punctuation and dates
 parseResume(lines, prefs)              // → model
-//   lines: [{ i, type: 'paragraph'|'listItem', text, heading: bool,
-//             container: 'body'|'cell:<t>.<r>.<c>', inlineFormatting: bool }]
-//   prefs: { locked: string[], ignored: string[] }   // header keys
+//   lines: [{ i, type: 'paragraph'|'listItem', text,
+//             heading: 'NORMAL'|'TITLE'|'SUBTITLE'|'HEADING1'…'HEADING6',   // the paragraph style name
+//             container: string,      // equal for lines in the same body or table cell, e.g. 'body', 't1.r0.c0'
+//             inlineFormatting: bool }]
+//   prefs: { locked: string[], ignored: string[], included: string[] }   // header keys; included = marked "is a job"
 //   model: { jobs: [{ id, header, key, locked, removable,
-//                     headerLines: [i], labels: [{ i, text, bulletIds }],
-//                     bullets: [{ id, text, i, hasInlineFormatting }],
+//                     headerLines: [i],
+//                     labels: [{ i, text, bulletIds }],                     // bulletIds can be [] from the start
+//                     bullets: [{ id, text, marker, i, hasInlineFormatting }], // marker: '' or the typed symbol, e.g. '• '
 //                     trailingBlank: i|null }],
-//            ignored: [{ header, key }] }
+//            ignored: [{ header, key, auto }] }      // auto: set aside by its section (Education…), not by the user
 
 // PromptBuilder.js (pure)
 buildPrompt({ model, jobDescription, company, role, level, notes })  // → string
+//   level: 1 | 2, or '1' | '2' as Settings stores it; notes: [{ requirement, note }]
 buildFixupMessage()                                                   // → string
 
 // AnswerChecker.js (pure)
 checkAnswer(replyText, model, { level, notes })
-//   → { ok: false, reason }  or
-//     { ok: true, jobs: { J1: { action, reason } }, bullets: { 'J1.B1': { action, text, reason, flags: [] } },
-//       adds: [{ job, text, reason, flags }], gaps: [{ requirement, reason }],
-//       cutFirst: ['J3', 'J2.B4'], warnings: [] }
+//   → { ok: false, reason: 'empty' | 'unreadable' }   // 'unreadable' also when the reply mentions none of the bullets
+//     or { ok: true,
+//          jobs: { J1: { action: 'keep'|'remove', reason } },                              // every job
+//          bullets: { 'J1.B1': { action: 'keep'|'rewrite'|'remove', text, reason, flags } }, // every bullet
+//          adds: [{ job, text, reason, flags }], gaps: [{ requirement, reason }],           // at most 5 gaps
+//          cutFirst: ['J3', 'J2.B4'], warnings: [string] }
+//   flags, always in this order: 'new-number', 'number-changed', 'stronger-role', 'longer', 'formatting', 'skipped'
 
 // FileNamer.js (pure)
-buildFileName({ base, company, role, includeCompany, includeRole, dateFormat, date })
+buildFileName({ base, company, role, includeCompany, includeRole, dateFormat, date })  // date: a Date, read with local getters
 //   dateFormat: null | 'year' | 'monthYear' | 'full' | 'sortable'
 dedupeName(name, existingNames)        // → 'name', 'name (2)', ...
+suggestBaseName(firstLine)             // → 'Jordan Lee Resume'
 
 // WordMarks.js (pure, T3.5)
 markAddedWords(source, text)           // → [{ text, added: bool }] covering all of text
@@ -208,7 +216,17 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 
 ## Phase 3 — Google parts and screens
 
+**Carried over from the Phase 2 review** (known limits, not yet fixed):
+- Two unstyled lines with no blank line between jobs (e.g. "Tools: Excel, SQL" right above the next company line) still join the next job's header. A whole-paragraph `bold` flag from the T3.2 reader would let the parser tell them apart.
+- With company names in Heading 2 and sections in bold Normal text, Heading 2 can become the section style.
+- A missing or unknown level counts as level 2; the level-1 prompt still invites whole jobs in `cut_first` (the checker drops them).
+- Rewrite text isn't cleaned of markdown (`**bold**`) or line breaks, and a leading "[J1.B4]" echoed by the AI isn't stripped.
+- Warning wording: a non-removable job is called "set to always keep"; a null entry gives a blank ID.
+- `suggestBaseName` makes "CPA" into "Cpa" and "Résumé" into "Résumé Resume".
+- Curly quotes inside text break a reply whose quotes were all smartened (it then gets the fix-up message); a reply with 20,000 stray "{" takes about a second to scan.
+
 ### T3.0 Permission check (`Main.js`)
+- **First, a smoke test on Google:** `clasp push`, then run a temporary function that calls `parseResume`, `buildPrompt` and `checkAnswer` on the fictional resume and a saved reply. This proves the regexes (lookbehind, `\p{L}`) work on Apps Script's V8. Remove the function afterwards.
 - Google's consent screen has a checkbox per permission, so someone can grant only some (confirmed in T0.2).
 - Every menu action first confirms all manifest permissions were granted. If any are missing, it asks for them again. Use Apps Script's granular-consent API (`ScriptApp.requireAllScopes`); check its current docs before building on it.
 - **Check in Docs:** remove Shortlist (dev)'s access at myaccount.google.com/permissions, click a menu item, grant only some permissions, and confirm Shortlist asks again.
@@ -226,6 +244,7 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
   - every field from design §3.1
   - base name suggested from the resume's first line
   - live file-name preview through `google.script.run` → `buildFileName`
+  - **dates in the user's time zone:** the dialog sends its local date as `{ year, month, day }` (`google.script.run` can't pass a Date, and the script's own zone is New York). The server builds `new Date(year, month - 1, day)` for `buildFileName`. T3.7 does the same.
   - folder link field with "Use Tailored resumes"
 - **Check in Docs:** save, reopen, confirm the values persist, and confirm the preview updates as checkboxes change.
 
@@ -236,7 +255,7 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
   - each job with its bullet count and labels
   - **Always keep** and **Not a job** checkboxes, saved by header key
 - Error messages for a bad link and for zero jobs or bullets (design §10).
-- **Check in Docs:** scan the three template docs, and your own resume with your eyes only.
+- **Check in Docs:** scan the three template docs, a resume pasted from a PDF (typed "●" bullets), a bold-Normal resume that uses "Work History", and your own resume with your eyes only.
 
 ### T3.3 Tailor screen (`ui/Tailor.html`)
 - **Inputs:**
@@ -272,12 +291,12 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 
 ### T3.6 Resume writer (`ResumeWriter.js`)
 1. **Output folder:** find it, or create "Tailored resumes" next to the original.
-2. **Copy:** `buildFileName` plus `dedupeName` against the folder's names.
+2. **Copy:** `buildFileName` plus `dedupeName` against the folder's Doc and PDF names (without ".pdf"), so the pair always shares one name.
 3. **Re-scan the copy:** compare IDs and text with the reviewed model, and stop and trash the copy if they differ.
 4. **Apply changes, in design §9 order:**
    1. rewrites: insert the new text, then delete the old (S3 method B), keeping any typed marker
-   2. adds: a copy of the job's last bullet (list item or paragraph), then the same text replacement
-   3. bullet removals, then labels left empty
+   2. adds: a copy of the job's last bullet (list item or paragraph), then the same text replacement. A job with no bullets has nothing to copy: insert a plain paragraph after its header.
+   3. bullet removals, then labels left empty (only labels whose bullets were all removed; a label with `bulletIds: []` from the start stays)
    4. job removals plus `trailingBlank`
    5. clear instead of delete for a container's last paragraph
 5. **Save and export:** `saveAndClose`, then export the PDF to the folder.
@@ -302,6 +321,7 @@ Each check answers a question and is recorded in `docs/risk-checks.md`. Any thro
 - Write `docs/manual-test-checklist.md` from design §11, then run it start to finish and record the results.
 
 ### T4.2 README and setup guide
+- **Before the README says "works with a free account":** send the real prompt to free (signed-out or free-plan) Claude and Gemini as well, and add those replies to `tests/fixtures/replies/`. T2.8 used paid accounts for both.
 - **README:** what Shortlist does, a short demo GIF or screenshots, a "Make a copy" button, setup in four steps, both AI modes, privacy notes (Gemini free tier, key storage), and the tests badge.
 - **`docs/setup.md`:** every permission screen with screenshots, plus troubleshooting for work accounts and multiple signed-in accounts.
 - **You:** take the screenshots (Claude lists exactly which ones).
