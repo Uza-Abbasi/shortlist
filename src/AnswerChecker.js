@@ -26,17 +26,26 @@ const LONGER_LIMIT = 1.3;
 function checkAnswer(replyText, model, opts) {
   const text = String(replyText || '');
   if (!text.trim()) return { ok: false, reason: 'empty' };
-  const raw = extractReplyJson_(text);
-  if (!raw) return { ok: false, reason: 'unreadable' };
 
-  const level = opts && Number(opts.level) === 1 ? 1 : 2; // Settings stores it as text
-  const notes = ((opts && opts.notes) || []).filter((n) => n && String(n.note || '').trim());
   const jobsById = {};
   const bulletsById = {};
   model.jobs.forEach((job) => {
     jobsById[job.id] = job;
     job.bullets.forEach((b) => { bulletsById[b.id] = { bullet: b, job }; });
   });
+  const knownBullets = (obj) => entries_(obj.bullets).filter((s) => bulletsById[idOf_(s && s.id)]).length;
+  const knownIds = (obj) => knownBullets(obj) + entries_(obj.jobs).filter((s) => jobsById[idOf_(s && s.id)]).length;
+
+  // Of the JSON blocks in the reply, use the one about this resume (a reply
+  // may repeat the REPLY FORMAT template first). It must mention at least one
+  // bullet: rule 3 asks for every bullet, and without them every earlier
+  // approval would be lost.
+  const raw = extractReplyJson_(text, knownIds);
+  if (!raw) return { ok: false, reason: 'unreadable' };
+  if (Object.keys(bulletsById).length && !knownBullets(raw)) return { ok: false, reason: 'unreadable' };
+
+  const level = opts && Number(opts.level) === 1 ? 1 : 2; // Settings stores it as text
+  const notes = ((opts && opts.notes) || []).filter((n) => n && String(n.note || '').trim());
 
   const result = { ok: true, jobs: {}, bullets: {}, adds: [], gaps: [], cutFirst: [], warnings: [] };
   const warn = (message) => result.warnings.push(message);
@@ -44,7 +53,7 @@ function checkAnswer(replyText, model, opts) {
   // Jobs: every job starts as keep; a removal stands only where it's allowed.
   model.jobs.forEach((job) => { result.jobs[job.id] = { action: 'keep', reason: '' }; });
   const seenJobs = {};
-  asArray_(raw.jobs).forEach((s) => {
+  entries_(raw.jobs).forEach((s) => {
     const id = idOf_(s && s.id);
     if (!jobsById[id]) return warn('The AI mentioned job ' + id + ', which isn\'t in your resume, so it was ignored.');
     if (seenJobs[id]) return warn('The AI mentioned job ' + id + ' twice; its first suggestion was used.');
@@ -58,7 +67,7 @@ function checkAnswer(replyText, model, opts) {
 
   // Bullets: first mention wins; anything unclear stays as keep.
   const seenBullets = {};
-  asArray_(raw.bullets).forEach((s) => {
+  entries_(raw.bullets).forEach((s) => {
     const id = idOf_(s && s.id);
     if (!bulletsById[id]) return warn('The AI mentioned bullet ' + id + ', which isn\'t in your resume, so it was ignored.');
     if (seenBullets[id]) return warn('The AI mentioned bullet ' + id + ' twice; its first suggestion was used.');
@@ -159,8 +168,13 @@ function matchEnding_(text, wantPeriod) {
   return wantPeriod ? bare + '.' : bare;
 }
 
+// IDs as the AI may write them: "[J1.B3]", "j1.b3", "J1. B3", "J1 B3", or an
+// object with an id.
 function idOf_(value) {
-  return String(value === undefined || value === null ? '' : value).trim().toUpperCase();
+  if (value && typeof value === 'object' && !Array.isArray(value)) value = value.id;
+  const s = String(value === undefined || value === null ? '' : value).replace(/[[\]()\s]/g, '').toUpperCase();
+  const m = /^J(\d+)\.?B(\d+)$/.exec(s);
+  return m ? 'J' + m[1] + '.B' + m[2] : s;
 }
 
 // Suggested text, trimmed, without a bullet symbol the AI may have typed.
@@ -172,20 +186,42 @@ function asArray_(value) {
   return Array.isArray(value) ? value : [];
 }
 
+function isPlainObject_(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// The jobs or bullets list, also when the AI wrote it as an object keyed by
+// ID: {"J1.B1": {"action": "keep"}, "J1.B2": "remove"}.
+function entries_(value) {
+  if (Array.isArray(value)) return value;
+  if (!isPlainObject_(value)) return [];
+  return Object.keys(value).map((key) => {
+    const v = value[key];
+    return isPlainObject_(v) ? Object.assign({}, v, { id: v.id || key }) : { id: key, action: v };
+  });
+}
+
 // ---------- Reading the reply ----------
 
-// Finds the first JSON object in the reply that looks like an answer. Tries the
-// text as written first, then with curly double quotes straightened (some chat
-// apps "smarten" the quotes of the whole reply).
-function extractReplyJson_(text) {
+// Finds the JSON objects in the reply that look like an answer and returns the
+// one with the highest score (the first, on a tie). Tries the text as written
+// first, then with curly double quotes straightened (some chat apps "smarten"
+// the quotes of the whole reply).
+function extractReplyJson_(text, score) {
   const variants = [text, text.replace(CURLY_DOUBLE_QUOTES_RE, '"')];
   for (const v of variants) {
+    let best = null;
+    let bestScore = -1;
     for (let start = v.indexOf('{'); start !== -1; start = v.indexOf('{', start + 1)) {
       const chunk = balancedObject_(v, start);
       if (!chunk) continue; // never closes from here; try the next {
       const obj = parseJson_(removeTrailingCommas_(chunk));
-      if (obj && isReplyShape_(obj)) return obj;
+      if (!obj || !isReplyShape_(obj)) continue;
+      const points = score(obj);
+      if (points > bestScore) { best = obj; bestScore = points; }
+      start += chunk.length - 1; // skip the objects inside this one
     }
+    if (best) return best;
   }
   return null;
 }
@@ -242,6 +278,6 @@ function parseJson_(s) {
 }
 
 function isReplyShape_(obj) {
-  return obj !== null && typeof obj === 'object' && !Array.isArray(obj) &&
-    REPLY_KEYS.some((key) => Array.isArray(obj[key]));
+  return isPlainObject_(obj) &&
+    (REPLY_KEYS.some((key) => Array.isArray(obj[key])) || isPlainObject_(obj.jobs) || isPlainObject_(obj.bullets));
 }

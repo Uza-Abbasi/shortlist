@@ -11,8 +11,11 @@ function model(prefs) {
   return parseResume(number(fictional()), prefs);
 }
 
+// A reply must mention at least one bullet to be usable, so by default it
+// keeps J1.B1.
 function reply(parts) {
-  return JSON.stringify(Object.assign({ jobs: [], bullets: [], add: [], gaps: [], cut_first: [] }, parts));
+  const base = { jobs: [], bullets: [{ id: 'J1.B1', action: 'keep', reason: '' }], add: [], gaps: [], cut_first: [] };
+  return JSON.stringify(Object.assign(base, parts));
 }
 
 function check(text, opts, prefs) {
@@ -300,4 +303,50 @@ test('a level saved as text ("1", as Settings stores it) still blocks job remova
   assert.equal(result.jobs.J3.action, 'keep');
   assert.deepEqual(result.cutFirst, []);
   assert.equal(check(r, { level: '2' }).jobs.J3.action, 'remove');
+});
+
+// ---------- Phase 2 review fixes: reply shapes ----------
+
+test('IDs written the way the prompt shows them, or with odd case and spacing, are understood', () => {
+  const result = check(reply({
+    jobs: [{ id: '[J3]', action: 'remove', reason: 'x' }],
+    bullets: [
+      { id: '[J1.B1]', action: 'remove', reason: 'x' },
+      { id: 'j1.b2', action: 'remove', reason: 'x' },
+      { id: 'J1. B3', action: 'remove', reason: 'x' },
+      { id: 'J1 B4', action: 'remove', reason: 'x' },
+    ],
+  }));
+  assert.deepEqual(result.warnings, []);
+  assert.equal(result.jobs.J3.action, 'remove');
+  ['J1.B1', 'J1.B2', 'J1.B3', 'J1.B4'].forEach((id) => assert.equal(result.bullets[id].action, 'remove', id));
+});
+
+test('bullets and jobs given as objects keyed by ID are understood', () => {
+  const result = check(JSON.stringify({
+    jobs: { J3: { action: 'remove', reason: 'Old internship' } },
+    bullets: { 'J1.B1': { action: 'rewrite', text: 'Built weekly operating reviews for regional leaders', reason: 'x' }, 'J1.B2': 'remove' },
+  }));
+  assert.equal(result.ok, true);
+  assert.equal(result.jobs.J3.action, 'remove');
+  assert.equal(result.bullets['J1.B1'].action, 'rewrite');
+  assert.equal(result.bullets['J1.B2'].action, 'remove');
+});
+
+test('when a reply has more than one JSON block, the one about this resume is used', () => {
+  const template = '{"jobs":[{"id":"J#","action":"remove","reason":"..."}],"bullets":[{"id":"J#.B#","action":"keep|rewrite|remove","reason":"..."}]}';
+  const result = check('Using this format:\n' + template + '\n\nHere is my answer:\n' + reply({ bullets: [{ id: 'J1.B2', action: 'remove', reason: 'x' }] }));
+  assert.equal(result.ok, true);
+  assert.equal(result.bullets['J1.B2'].action, 'remove');
+  assert.deepEqual(result.warnings, []);
+});
+
+test('cut_first entries given as objects are understood', () => {
+  const result = check(reply({ cut_first: [{ id: 'J2.B3', reason: 'x' }, { id: '[J1.B3]' }] }));
+  assert.deepEqual(result.cutFirst, ['J2.B3', 'J1.B3']);
+});
+
+test('a reply that mentions none of the bullets is not usable, so the fix-up message is offered', () => {
+  const r = reply({ bullets: [], add: [{ job: 'J1', text: 'Wrote SQL queries', reason: 'x' }], gaps: [{ requirement: 'SQL', reason: 'x' }] });
+  assert.deepEqual(check(r, { notes: NOTES }), { ok: false, reason: 'unreadable' });
 });
