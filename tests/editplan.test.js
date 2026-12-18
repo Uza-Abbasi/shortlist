@@ -56,3 +56,11 @@ test('sameResume: true for the same jobs and bullets, false when anything change
   longer.splice(12, 0, Object.assign({}, longer[12], { text: 'A new bullet' }));
   assert.equal(sameResume(model, parseResume(number(longer.map(({ i, ...rest }) => rest)), {})), false);
 });
+
+test('textStartAfterMarker: where the bullet text starts in the paragraph, after a typed marker', () => {
+  const { textStartAfterMarker } = globalThis;
+  assert.equal(textStartAfterMarker('Built models', ''), 0);
+  assert.equal(textStartAfterMarker('• Built models', '• '), 2);
+  assert.equal(textStartAfterMarker('\u200B●  Built models', '● '), 4);
+  assert.equal(textStartAfterMarker('Built models', '• '), 0); // marker no longer there
+});

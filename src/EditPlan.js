@@ -51,3 +51,14 @@ function sameResume(a, b) {
 function resumeFingerprint_(model) {
   return model.jobs.map((j) => [j.id, j.header, j.bullets.map((b) => [b.id, b.text])]);
 }
+
+/** Where the bullet text starts in the paragraph's own text, after a typed marker like "• ". */
+function textStartAfterMarker(raw, marker) {
+  const glyph = String(marker || '').trim();
+  if (!glyph) return 0;
+  const at = raw.indexOf(glyph);
+  if (at === -1) return 0;
+  let start = at + glyph.length;
+  while (start < raw.length && /\s/.test(raw[start])) start++;
+  return start;
+}

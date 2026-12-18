@@ -1,16 +1,28 @@
 /**
- * Shortlist — menu and entry points.
+ * Shortlist — menu and dialogs.
  */
 
 function onOpen() {
-  const ui = DocumentApp.getUi();
-  ui.createMenu('Shortlist')
-    .addItem('Hello', 'showHello')
+  DocumentApp.getUi().createMenu('Shortlist')
+    .addItem('Tailor resume', 'showTailor')
+    .addItem('Settings', 'showSettings')
     .addToUi();
 }
 
-// Temporary Phase 0 check: proves the menu works and shows Google's
-// permission screens. Replaced by Settings and Tailor resume in Phase 3.
-function showHello() {
-  DocumentApp.getUi().alert('Shortlist is connected.');
+function showSettings() {
+  showDialog_('ui/Settings', 'Shortlist settings', 760, 780);
+}
+
+function showTailor() {
+  showDialog_('ui/Tailor', 'Tailor resume', 1040, 800);
+}
+
+function showDialog_(file, title, width, height) {
+  const html = HtmlService.createTemplateFromFile(file).evaluate().setWidth(width).setHeight(height);
+  DocumentApp.getUi().showModalDialog(html, title);
+}
+
+/** For dialog templates: <?!= includeHtml('ui/Styles') ?> */
+function includeHtml(file) {
+  return HtmlService.createHtmlOutputFromFile(file).getContent();
 }
