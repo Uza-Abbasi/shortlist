@@ -7,13 +7,21 @@
 const REPLY_KEYS = ['jobs', 'bullets', 'add', 'gaps', 'cut_first'];
 const CURLY_DOUBLE_QUOTES_RE = /[\u201C\u201D\u201E\u201F\u2033]/g;
 
-// Numbers as written: optional $, digits with , or ., optional %, K, M or B.
-const NUMBER_TOKEN_RE = /\$?\d+(?:[.,]\d+)*(?:%|[KMB](?![A-Za-z]))?/g;
-// Verbs that claim a bigger role (design §8.6); present tense too, since the
-// AI matches the person's tense.
-const STRONG_ROLE_VERBS = ['led', 'lead', 'owned', 'own', 'managed', 'manage', 'directed', 'direct',
-  'headed', 'head', 'spearheaded', 'spearhead', 'drove', 'drive', 'ran', 'run', 'oversaw', 'oversee',
-  'championed', 'champion'];
+// Numbers as written, with their qualifiers: optional ~ and $, digits with ,
+// or ., an optional %, K, M, B or x, and an optional +.
+const NUMBER_TOKEN_RE = /~?\$?\d+(?:[.,]\d+)*(?:%|[KkMmBbx](?![A-Za-z]))?\+?/g;
+// Verbs that claim a bigger role (design §8.6), in past, present and -ing
+// form, since the AI matches the person's tense.
+const STRONG_ROLE_VERBS = ['led', 'lead', 'leading', 'owned', 'own', 'owning', 'managed', 'manage', 'managing',
+  'directed', 'direct', 'directing', 'headed', 'head', 'heading', 'spearheaded', 'spearhead', 'spearheading',
+  'drove', 'drive', 'driving', 'ran', 'run', 'running', 'oversaw', 'oversee', 'overseeing',
+  'championed', 'champion', 'championing', 'architected', 'architect', 'architecting',
+  'orchestrated', 'orchestrate', 'orchestrating', 'pioneered', 'pioneer', 'pioneering',
+  'supervised', 'supervise', 'supervising', 'founded', 'founding'];
+// Words from rule 1 that keep a role modest ("Supported", "Assisted with",
+// "Co-led"). Dropping one makes the role sound bigger.
+const HEDGE_STEMS = ['support', 'assist', 'conduct', 'contribut', 'help', 'participat'];
+const CO_PREFIX_RE = /(^|[^\p{L}])co-\p{L}/iu;
 const LONGER_LIMIT = 1.3;
 
 /**
@@ -139,7 +147,7 @@ function rewriteFlags_(bullet, newText) {
   const flags = [];
   if (newNumbers_(bullet.text, newText)) flags.push('new-number');
   if (newNumbers_(newText, bullet.text)) flags.push('number-changed');
-  if (STRONG_ROLE_VERBS.includes(firstWord_(newText)) && !STRONG_ROLE_VERBS.includes(firstWord_(bullet.text))) {
+  if ((startsStrong_(newText) && !startsStrong_(bullet.text)) || dropsHedge_(bullet.text, newText)) {
     flags.push('stronger-role');
   }
   if (newText.length > bullet.text.length * LONGER_LIMIT) flags.push('longer');
@@ -153,9 +161,21 @@ function newNumbers_(source, text) {
   return (text.match(NUMBER_TOKEN_RE) || []).some((n) => !known.includes(n));
 }
 
-function firstWord_(text) {
-  const m = /\p{L}+/u.exec(text);
-  return m ? m[0].toLowerCase() : '';
+// True if the first word, or any part of a hyphenated first word ("Co-led"),
+// is a strong-role verb.
+function startsStrong_(text) {
+  const m = /\p{L}+(?:-\p{L}+)*/u.exec(text);
+  return !!m && m[0].toLowerCase().split('-').some((part) => STRONG_ROLE_VERBS.includes(part));
+}
+
+// True if the original has a modest word from rule 1 that the rewrite drops.
+function dropsHedge_(original, newText) {
+  const words = (t) => t.toLowerCase().match(/\p{L}+/gu) || [];
+  const before = words(original);
+  const after = words(newText);
+  const has = (list, stem) => list.some((w) => w.startsWith(stem));
+  if (HEDGE_STEMS.some((stem) => has(before, stem) && !has(after, stem))) return true;
+  return CO_PREFIX_RE.test(original) && !CO_PREFIX_RE.test(newText);
 }
 
 function endsWithPeriod_(text) {

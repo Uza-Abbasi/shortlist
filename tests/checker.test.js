@@ -350,3 +350,42 @@ test('a reply that mentions none of the bullets is not usable, so the fix-up mes
   const r = reply({ bullets: [], add: [{ job: 'J1', text: 'Wrote SQL queries', reason: 'x' }], gaps: [{ requirement: 'SQL', reason: 'x' }] });
   assert.deepEqual(check(r, { notes: NOTES }), { ok: false, reason: 'unreadable' });
 });
+
+// ---------- Phase 2 review fixes: truthfulness flags ----------
+
+const HEDGED = parseResume(number([
+  P('Acme — Analyst'), P('2020 – 2022'),
+  P('Assisted with month-end close for 3 entities'),
+  P('Contributed to pricing for 12 communities'),
+  P('Helped plan the annual budget'),
+  P('Co-led the vendor review with the finance team'),
+  P('Participated in quarterly planning'),
+  P('Cut costs ~20% across 5 plants'),
+  P('Grew sales 2x in one year'),
+]), {});
+
+test('dropping a hedge word from rule 1 ("Supported", "Assisted", "Co-"…) is flagged as a stronger role', () => {
+  assert.deepEqual(rewrite('J1.B3', 'Implemented a new construction scheduling system').flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B3', 'Supported the rollout of a new scheduling system for construction').flags, []);
+  assert.deepEqual(rewrite('J1.B1', 'Orchestrated month-end close for 3 entities', {}, HEDGED).flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B1', 'Assisted in month-end close for 3 entities', {}, HEDGED).flags, []);
+  assert.deepEqual(rewrite('J1.B2', 'Pricing lead for 12 communities', {}, HEDGED).flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B3', 'Planned the annual budget', {}, HEDGED).flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B4', 'Led the vendor review with the finance team', {}, HEDGED).flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B5', 'Drove quarterly planning', {}, HEDGED).flags, ['stronger-role']);
+});
+
+test('a stronger verb in a hyphenated or -ing first word, or a new inflating verb, is flagged', () => {
+  // J2.B4: "Coordinated the annual budget process across 14 cost centers"
+  for (const verb of ['Co-led', 'Leading', 'Architected', 'Orchestrated', 'Spearheading', 'Supervised']) {
+    assert.deepEqual(rewrite('J2.B4', verb + ' the annual budget process across 14 cost centers').flags, ['stronger-role'], verb);
+  }
+});
+
+test('number qualifiers count as part of the number ("1,200" → "1,200+", "~20%" → "20%", "2x")', () => {
+  assert.deepEqual(rewrite('J1.B4', 'Conducted consumer research with 1,200+ homebuyers to guide product design for 3 new communities').flags,
+    ['new-number', 'number-changed']);
+  assert.deepEqual(rewrite('J1.B6', 'Cut costs 20% across 5 plants', {}, HEDGED).flags, ['new-number', 'number-changed']);
+  assert.deepEqual(rewrite('J1.B7', 'Doubled sales in one year', {}, HEDGED).flags, ['number-changed']);
+  assert.deepEqual(rewrite('J1.B7', 'Grew sales 2x within one year', {}, HEDGED).flags, []);
+});

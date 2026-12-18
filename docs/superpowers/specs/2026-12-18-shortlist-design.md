@@ -102,7 +102,7 @@ Settings can be reopened at any time: change the resume, the default level, the 
    - **Flags** on suggestions:
      - *Check: new number:* a number in the new text that isn't in the source (the original bullet, or the user's note plus that job's bullets for an Add).
      - *Check: number changed or dropped:* a number from the original is missing or written differently (e.g. "$2.1M" → "$2.1 million").
-     - *Check: stronger role:* the rewrite starts with a stronger verb than the original (e.g. "Conducted" → "Led").
+     - *Check: stronger role:* the rewrite starts with a stronger verb than the original (e.g. "Conducted" → "Led"), or drops a modest word like "Supported" or "Assisted with".
      - *Check: longer than original:* the rewrite is more than 30% longer.
      - *Formatting note:* the original bullet had bold or italic text. The new wording will be plain, so the user can add the emphasis back in the doc after generating, or ask their AI which words to bold.
      - *Note:* the AI skipped a bullet, so it is kept unchanged.
@@ -264,10 +264,12 @@ Input: the reply text, the model and the level. Output: normalized suggestions a
    - Job removals at level 1 are dropped.
    - Removals of locked or non-removable jobs are dropped, with a warning.
    - `cut_first` entries that are unknown, locked jobs, or already removed are dropped.
-5. **Number check (both directions).** Numbers are compared as written tokens: an optional `$`, digits with `,` or `.`, and an optional `%`, `K`, `M` or `B` (e.g. `$2.1M`, `15%`, `1,200`).
+5. **Number check (both directions).** Numbers are compared as written tokens, qualifiers included: an optional `~` and `$`, digits with `,` or `.`, an optional `%`, `K`, `M`, `B` or `x`, and an optional `+` (e.g. `$2.1M`, `15%`, `1,200`, `500+`, `~20%`, `2x`).
    - Every number in a rewrite must appear in the original bullet. For an Add, it must appear in the user's note or that job's bullets. Otherwise flag *Check: new number*.
    - Every number in the original must still appear in the rewrite, written the same way. Otherwise flag *Check: number changed or dropped*. This catches "$2.1M" → "$2.1 million" and "8" → "eight".
-6. **Verb check:** if the rewrite's first word is a strong-role verb (led, owned, managed, directed, headed, spearheaded, drove, ran, oversaw, championed) and the original's first word isn't one of them, flag *Check*.
+6. **Verb check:** flag *Check: stronger role* when either:
+   - the rewrite's first word (or any part of a hyphenated first word, like "Co-led") is a strong-role verb and the original's isn't. The verbs are led, owned, managed, directed, headed, spearheaded, drove, ran, oversaw, championed, architected, orchestrated, pioneered, supervised and founded, in past, present and -ing form; or
+   - the original has a modest word from prompt rule 1 (supported, assisted, conducted, contributed, helped, participated, or a "co-" prefix, in any form) and the rewrite drops it. This catches "Supported the rollout…" → "Implemented…".
 7. **Formatting note:** for a rewrite of a bullet with `hasInlineFormatting`, attach the formatting note.
 8. **Length check:** flag *Check: longer than original* when a rewrite is more than 30% longer (in characters) than the original.
 9. **Period fix (automatic):** make the rewrite's ending match the original's by adding or removing a final period.
