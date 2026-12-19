@@ -287,6 +287,7 @@
   $('copyInstead').addEventListener('click', () => {
     if (!checkJob(true)) return;
     S.manual = false;
+    if (S.viaGemini) $('reply').value = ''; // the old Gemini reply would just reopen the old review
     askFor(notesList());
   });
 
@@ -410,14 +411,21 @@
         S.bullets[b.id] = st;
       });
     });
+    // A choice on a new bullet carries over when the AI suggests the same text again;
+    // if it now suggests your own wording, that's approved already.
+    const used = new Set();
     S.adds = (S.result ? S.result.adds : []).map((a, k) => {
       const st = { key: 'add:' + k, job: a.job, text: a.text, reason: a.reason, flags: a.flags, choice: null, edit: '', editing: false, order: null };
-      const prev = before.adds.find((x) => x.job === st.job && x.text === st.text);
-      if (prev) { st.choice = prev.choice; st.edit = prev.edit; st.order = prev.order; }
+      const prev = before.adds.find((x) => !used.has(x) && x.job === st.job && (x.text === st.text || (x.choice === 'edit' && x.edit === st.text)));
+      if (prev) {
+        used.add(prev);
+        if (prev.text === st.text) { st.choice = prev.choice; st.edit = prev.edit; } else st.choice = 'accept';
+        st.order = prev.order;
+      }
       return st;
     });
     // Your own wording of a new bullet stays, even when the AI rewords its suggestion.
-    before.adds.filter((p) => p.choice === 'edit' && !S.adds.some((a) => a.job === p.job && a.text === p.text))
+    before.adds.filter((p) => p.choice === 'edit' && !used.has(p))
       .forEach((p, k) => S.adds.push(Object.assign({}, p, { key: 'own:' + k, editing: false })));
     renderTop();
     renderCut();

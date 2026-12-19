@@ -303,7 +303,8 @@ Input: the reply text, the model and the level. Output: normalized suggestions a
 | Pasted reply unreadable | "That reply wasn't in the expected format." + **Copy fix-up message** |
 | Gemini key rejected | "Gemini didn't accept that key." + link to create one |
 | Gemini free limit reached | "Gemini's free limit is used up for now. Use Copy prompt instead." |
-| Gemini network error / timeout | "Couldn't reach Gemini. Try again, or use Copy prompt." |
+| Gemini network error | "Couldn't reach Gemini. Try again, or use Copy prompt." |
+| Gemini timeout | "Gemini took too long to answer. Try again, or use Copy prompt." (on Thorough, it also suggests choosing Fast in Settings) |
 | Resume changed during review | Stop before writing; trash the copy; ask to start again |
 | Failure while generating | Trash partial files; show what failed |
 

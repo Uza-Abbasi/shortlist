@@ -279,3 +279,10 @@ test('one job with a rewrite, an added bullet and its last bullet removed: the a
     'Built monthly revenue forecasts in SQL', 'Created dashboards for 5 teams', 'Wrote dbt models for reporting']);
   assert.equal(cell.children.some((e) => e.blank), false);
 });
+
+test('a passing Google error that mentions "accessing" isn\'t blamed on the chosen folder', () => {
+  const chosen = folder('Team folder', false, []);
+  const original = { makeCopy: () => { throw new Error('Service error: Drive failed while accessing document'); } };
+  global.DriveApp = { getFileById: () => original, getFolderById: () => chosen };
+  assert.throws(() => writeTailored_(Object.assign({}, SETTINGS, { folderId: 'f'.repeat(30) }), INPUT), /failed while accessing/);
+});

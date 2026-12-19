@@ -25,7 +25,7 @@ function writeTailored_(settings, input) {
     copy = original.makeCopy(name, folder);
   } catch (e) {
     // Only an access problem is the chosen folder's fault; anything else keeps Google's message.
-    throw settings.folderId && /access|permission|denied|not found|forbidden/i.test(String(e && e.message)) ? new Error(MESSAGES.folderWrite) : e;
+    throw settings.folderId && /access denied|permission|forbidden|not found/i.test(String(e && e.message)) ? new Error(MESSAGES.folderWrite) : e;
   }
   let pdf = null;
   try {

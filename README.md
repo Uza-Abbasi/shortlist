@@ -145,7 +145,7 @@ npm test
 
 Tests need Node 20 or later and no other dependencies. To push changes to your own copy, use [clasp](https://github.com/google/clasp) with `rootDir` set to `src`.
 
-The screenshots in `docs/images` come from the made-up resume in `tests/`. After changing a dialog, run `npm run check-dialogs` (it clicks through the Tailor and Settings dialogs and checks what they show), then retake the screenshots with `npm run screenshots` (needs Google Chrome and Node 22 or later; set `CHROME` to Chrome's path if it isn't in the usual macOS place). `npm run demo` re-records the demo GIF and video the same way; it also needs macOS with Xcode's command line tools, which encode the video. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
+The screenshots in `docs/images` come from the made-up resume in `tests/`. After changing a dialog, run `npm run check-dialogs` (it clicks through the Tailor and Settings dialogs and checks what they show), then retake the screenshots with `npm run screenshots`. Both need Google Chrome and Node 22 or later; set `CHROME` to Chrome's path if it isn't in the usual macOS place. `npm run demo` re-records the demo GIF and video the same way; it also needs macOS with Xcode's command line tools, which encode the video. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
 
 ## License
 

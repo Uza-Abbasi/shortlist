@@ -140,5 +140,6 @@ test('a new-format key that Google refuses gets its own message, pointing to Cop
 test('a request that runs out of time says so, instead of "couldn\'t reach Gemini"', () => {
   props = { GEMINI_KEY: 'k' };
   global.UrlFetchApp = { fetch: () => { throw new Error('Exception: Timeout: https://generativelanguage.googleapis.com/v1beta/models/x'); } };
-  assert.throws(() => g.askGemini_('P', 'thorough'), /took too long/);
+  assert.throws(() => g.askGemini_('P', 'thorough'), /took too long.*choose Fast/);
+  assert.throws(() => g.askGemini_('P', 'fast'), (e) => /took too long/.test(e.message) && !/Fast/.test(e.message));
 });
