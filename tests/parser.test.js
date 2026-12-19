@@ -45,7 +45,7 @@ test('fictional resume: three jobs, bold Normal section names, education set asi
     { id: 'J2', bullets: 4 },
     { id: 'J3', bullets: 2 },
   ]);
-  assert.equal(model.jobs[0].header, 'Northwind Homes — Strategy & Operations Analyst · Red Bank, NJ · 2021 – Present');
+  assert.equal(model.jobs[0].header, 'Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present');
   assert.equal(model.jobs[2].header, 'Contoso Bank — Analyst Intern · New York, NY · Summer 2017');
   assert.deepEqual(model.ignored, [
     { header: 'State University — B.S. Finance · 2014 – 2018', key: 'state university b s finance', auto: true },
@@ -124,7 +124,7 @@ test('date line first, company line after it (Coral layout)', () => {
 
 test('every non-list line between the date and the first bullet is header', () => {
   const model = parse([
-    P('Acme Corp'), P('2020 – 2022'), P('A regional homebuilder with 40 communities across the Northeast.'), LI('Built models'),
+    P('Acme Corp'), P('2020 – 2022'), P('A regional homebuilder with 40 communities across the Mountain West.'), LI('Built models'),
   ]);
   assert.deepEqual(model.jobs[0].headerLines, [0, 1, 2]);
 });
@@ -231,13 +231,13 @@ test('a saved "this is a job" choice wins over the section default', () => {
 });
 
 test('a job kept only by a saved "this is a job" choice says so, so the scan screen can save it again', () => {
-  const model = parse(fictional(), { included: ['state university b s finance', 'northwind homes strategy operations analyst red bank nj'] });
+  const model = parse(fictional(), { included: ['state university b s finance', 'northwind homes strategy operations analyst denver co'] });
   assert.deepEqual(model.jobs.map((j) => [j.id, j.included]), [['J1', false], ['J2', false], ['J3', false], ['J4', true]]);
 });
 
 test('locked and ignored come from saved choices, matched by header key', () => {
   const model = parse(fictional(), {
-    locked: ['northwind homes strategy operations analyst red bank nj'],
+    locked: ['northwind homes strategy operations analyst denver co'],
     ignored: ['contoso bank analyst intern new york ny'],
   });
   assert.deepEqual(model.jobs.map((j) => [j.id, j.locked]), [['J1', true], ['J2', false]]);
@@ -304,11 +304,11 @@ test('template: Serif (table, paragraphs, italic role in the header)', () => {
 // ---------- normalizeHeader ----------
 
 test('normalizeHeader is stable across spacing, dashes, punctuation, case and dates', () => {
-  const key = 'northwind homes strategy operations analyst red bank nj';
-  assert.equal(normalizeHeader('Northwind Homes — Strategy & Operations Analyst · Red Bank, NJ · 2021 – Present'), key);
-  assert.equal(normalizeHeader('Northwind Homes - Strategy &  Operations Analyst · Red Bank, NJ · 2021 - 2026'), key);
-  assert.equal(normalizeHeader('NORTHWIND HOMES – Strategy & Operations Analyst | Red Bank NJ | Jun 2021 – Present'), key);
-  assert.equal(normalizeHeader('Northwind\u200b Homes — Strategy & Operations Analyst · Red Bank, NJ'), key);
+  const key = 'northwind homes strategy operations analyst denver co';
+  assert.equal(normalizeHeader('Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present'), key);
+  assert.equal(normalizeHeader('Northwind Homes - Strategy &  Operations Analyst · Denver, CO · 2021 - 2026'), key);
+  assert.equal(normalizeHeader('NORTHWIND HOMES – Strategy & Operations Analyst | Denver CO | Jun 2021 – Present'), key);
+  assert.equal(normalizeHeader('Northwind\u200b Homes — Strategy & Operations Analyst · Denver, CO'), key);
 });
 
 // ---------- Phase 2 review fixes: section names ----------
@@ -380,13 +380,13 @@ test('a blank line ends the header above a date, so short bullets of the job bef
 
 test('the name and an unrecognised heading above the first job are not part of its header', () => {
   const model = parse([
-    P('JORDAN LEE'), P('Hoboken, NJ'), P(''), P('Professional Background'), P(''),
+    P('JORDAN LEE'), P('Denver, CO'), P(''), P('Professional Background'), P(''),
     P('Northwind Homes — Analyst'), P('2021 – Present'), LI('Built weekly reviews'),
   ]);
   assert.deepEqual(model.jobs.map((j) => j.header), ['Northwind Homes — Analyst · 2021 – Present']);
 });
 
 test('at most three lines above the date count as header', () => {
-  const model = parse([P('Line A'), P('Northwind Homes'), P('Strategy Analyst'), P('Red Bank, NJ'), P('2021 – Present'), LI('Built reviews')]);
-  assert.equal(model.jobs[0].header, 'Northwind Homes · Strategy Analyst · Red Bank, NJ · 2021 – Present');
+  const model = parse([P('Line A'), P('Northwind Homes'), P('Strategy Analyst'), P('Denver, CO'), P('2021 – Present'), LI('Built reviews')]);
+  assert.equal(model.jobs[0].header, 'Northwind Homes · Strategy Analyst · Denver, CO · 2021 – Present');
 });

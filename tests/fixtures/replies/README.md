@@ -10,4 +10,6 @@ Each file is a real reply to `../prompts/fictional-level2.txt`: the prompt Short
 
 All three followed the reply format: every bullet ID appeared exactly once, with no extra text around the JSON apart from Gemini's fence.
 
+After these replies were copied, the place names in the fictional resume and the job posting were changed, and the prompt fingerprint was updated to match. Nothing else in the prompt changed, and no reply mentions a place, so the replies were kept.
+
 `../../replies.test.js` checks that the checker reads each reply with no warnings. If the prompt changes, the test's prompt fingerprint no longer matches. Send the new prompt to all three chatbots again and replace these files.

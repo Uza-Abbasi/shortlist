@@ -92,7 +92,7 @@ test('prose only, cut-off JSON or the wrong JSON is not readable', () => {
 
 // ---------- T2.5 validation and rules ----------
 
-const NORTHWIND = 'northwind homes strategy operations analyst red bank nj';
+const NORTHWIND = 'northwind homes strategy operations analyst denver co';
 const NOTES = [{ requirement: 'SQL experience', note: 'Wrote SQL queries for the monthly sales report at Northwind' }];
 
 function warned(result, fragment) {

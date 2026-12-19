@@ -1,5 +1,5 @@
 /***********************************************
- * Abbasi – Resume Generator (Auto + Manual, robust) – Dual v1.1
+ * Resume Generator (Auto + Manual, robust) – Dual v1.1
  * - One-time: select the 10 key-project bullets and set named range "KEY_PROJECTS"
  * - Generate: duplicate template, delete bullets by reference, rebuild exactly 6
  *   right after “Key projects:” via a stable anchor (works if label is a Paragraph or ListItem)
@@ -202,7 +202,7 @@ function generateResume_Dual(companyName, jobInput, mode, selectedTexts) {
 
   const templateDoc = DocumentApp.getActiveDocument();
   const templateFile = DriveApp.getFileById(templateDoc.getId());
-  const outName = `Abbasi Resume 2025 (${companyName})`;
+  const outName = `Your Name Resume 2025 (${companyName})`;
 
   const copyFile = templateFile.makeCopy(outName);
   const copyDoc  = DocumentApp.openById(copyFile.getId());

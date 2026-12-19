@@ -5,7 +5,7 @@ Made-up person and companies, used for template tests, parser fixtures, prompt s
 ---
 
 JORDAN LEE
-Hoboken, NJ · jordan.lee@example.com · (555) 010-0199
+Denver, CO · jordan.lee@example.com · (555) 010-0199
 
 SUMMARY
 Strategy and operations analyst with 8 years in homebuilding and consumer foods, focused on pricing, financial modeling and process improvement.
@@ -13,7 +13,7 @@ Strategy and operations analyst with 8 years in homebuilding and consumer foods,
 EXPERIENCE
 
 Northwind Homes — Strategy & Operations Analyst
-Red Bank, NJ · 2021 – Present
+Denver, CO · 2021 – Present
 • Built weekly operating reviews for the regional leadership team
 • Coordinated cross-department planning for 12 new communities
 • Supported the rollout of a new construction scheduling system
@@ -26,7 +26,7 @@ Key projects:
 • Led quality improvement initiative that cut warranty claims 20%
 
 Fabrikam Foods — Financial Analyst
-Parsippany, NJ · Jun 2018 – Mar 2021
+Boulder, CO · Jun 2018 – Mar 2021
 • Built monthly forecasts for a $300M product line
 • Partnered with supply chain on inventory reduction, freeing $4M in working capital
 • Created variance analysis dashboards for 5 business units

@@ -50,11 +50,11 @@ test('en dash, em dash and hyphen, with or without spaces', () => {
 });
 
 test('a date at the start, middle or end of a line, with its position', () => {
-  const end = found('Red Bank, NJ · 2021 – Present');
-  assert.equal(end.index, 'Red Bank, NJ · '.length);
+  const end = found('Denver, CO · 2021 – Present');
+  assert.equal(end.index, 'Denver, CO · '.length);
   assert.equal(end.length, '2021 – Present'.length);
 
-  const start = found('Jun 2021 – Present, Red Bank, NJ');
+  const start = found('Jun 2021 – Present, Denver, CO');
   assert.equal(start.index, 0);
   assert.equal(start.length, 'Jun 2021 – Present'.length);
 

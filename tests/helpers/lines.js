@@ -17,7 +17,7 @@ function number(lines) {
 function fictional() {
   return [
     P('JORDAN LEE'),
-    P('Hoboken, NJ · jordan.lee@example.com · (555) 010-0199'),
+    P('Denver, CO · jordan.lee@example.com · (555) 010-0199'),
     P(''),
     P('SUMMARY'),
     P('Strategy and operations analyst with 8 years in homebuilding and consumer foods, focused on pricing, financial modeling and process improvement.'),
@@ -25,7 +25,7 @@ function fictional() {
     P('EXPERIENCE'),
     P(''),
     P('Northwind Homes — Strategy & Operations Analyst'),
-    P('Red Bank, NJ · 2021 – Present'),
+    P('Denver, CO · 2021 – Present'),
     LI('Built weekly operating reviews for the regional leadership team'),
     LI('Coordinated cross-department planning for 12 new communities'),
     LI('Supported the rollout of a new construction scheduling system'),
@@ -38,7 +38,7 @@ function fictional() {
     LI('Led quality improvement initiative that cut warranty claims 20%'),
     P(''),
     P('Fabrikam Foods — Financial Analyst'),
-    P('Parsippany, NJ · Jun 2018 – Mar 2021'),
+    P('Boulder, CO · Jun 2018 – Mar 2021'),
     LI('Built monthly forecasts for a $300M product line'),
     LI('Partnered with supply chain on inventory reduction, freeing $4M in working capital'),
     LI('Created variance analysis dashboards for 5 business units'),

@@ -9,7 +9,7 @@ Google Apps Script bound to a Google Docs resume template. It makes a tailored c
 - **Auto:** takes a job URL or pasted description and picks 6 by keyword scoring (heuristic, no AI).
 - **Manual:** shows a checklist of the 10, and the user picks exactly 6.
 
-Both modes produce a Google Doc and a PDF named `Abbasi Resume 2025 (Company Name)` in the template's Drive folder. Bullet text is never rewritten. The user asked for this explicitly, and the original 10 bullets stay the source of truth.
+Both modes produce a Google Doc and a PDF named `Your Name Resume 2025 (Company Name)` in the template's Drive folder. Bullet text is never rewritten. The user asked for this explicitly, and the original 10 bullets stay the source of truth.
 
 ## Files
 

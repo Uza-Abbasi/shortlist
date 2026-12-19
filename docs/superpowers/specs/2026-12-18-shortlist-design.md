@@ -42,7 +42,7 @@
    - Default level: *Bullets and whole jobs* (default) or *Bullets only*.
    - AI mode: *Copy-paste with any chatbot* (default) or *Gemini key*. With a key, the dialog shows a short note that Google may use free-tier requests to improve its products, plus a link to create a key, and a **Fast / Thorough** model choice (§7).
    - File name:
-     - a **base name**, suggested from the resume's first line (usually the person's name) plus " Resume", e.g. "Uzair Abbasi Resume"
+     - a **base name**, suggested from the resume's first line (usually the person's name) plus " Resume", e.g. "Jordan Lee Resume"
      - checkboxes to add **Company** (on by default), **Role** and **Date**, joined with " – "
      - when Date is checked, a format choice, using the date the resume is generated:
 
@@ -54,7 +54,7 @@
        | Sortable full date | 2026-12-18 |
 
        "Sortable" is the only format that keeps files in date order when Drive sorts them by name.
-     - a live preview, e.g. *"Uzair Abbasi Resume – Acme Corp"*
+     - a live preview, e.g. *"Jordan Lee Resume – Acme Corp"*
    - Output folder: defaults to a **"Tailored resumes"** folder, created next to the original on first use. It can be changed to another folder by pasting its link.
 3. **Allow access (one time).** Nothing has to be turned on beforehand, and the code editor never opens. The Shortlist menu appears as soon as the copied doc opens. The first time the user clicks a menu item, Google asks for permission:
    - *Authorization required* → choose your Google account
@@ -107,7 +107,7 @@ Settings can be reopened at any time: change the resume, the default level, the 
      - *Formatting note:* the original bullet had bold or italic text. The new wording will be plain, so the user can add the emphasis back in the doc after generating, or ask their AI which words to bold.
      - *Note:* the AI skipped a bullet, so it is kept unchanged.
 4. **Cut first if you need space.** A ranked list from the AI of kept jobs and bullets that are least important for this posting. Each item has a **Remove** button. This is how the user chooses between a tight one-page version and a fuller one.
-5. **Generate.** Creates the Google Doc and the matching PDF in the output folder, both named from the Settings file name (e.g. *"Uzair Abbasi Resume – Acme Corp"* and *"… Acme Corp.pdf"*). If that name already exists in the folder, " (2)" etc. is added. Links are shown. The original is untouched.
+5. **Generate.** Creates the Google Doc and the matching PDF in the output folder, both named from the Settings file name (e.g. *"Jordan Lee Resume – Acme Corp"* and *"… Acme Corp.pdf"*). If that name already exists in the folder, " (2)" etc. is added. Links are shown. The original is untouched.
 
 **Manual mode:** the same review screen with no AI step. Every bullet and job starts as Keep, and the user removes what they don't want, within the chosen level and protections. The user can edit bullet text by hand. No gaps, suggested rewrites or cut-first list.
 
@@ -174,7 +174,7 @@ These rules were revised after checking four of Google Docs' resume templates (r
   - a short line (four words or fewer) made only of common section words, ignoring case, "and", "&" and a final colon. At least one word must be a section name (Experience, Employment, History, Education, Training, Skills, Competencies, Qualifications, Projects, Summary, Profile, Awards, Honors, Achievements, Accomplishments, Certifications, Certificates, Licenses, Coursework, Languages, Volunteer, Volunteering, Leadership, Activities, Publications, Research, Teaching, Internships, Affiliations, Interests); the others may be Work, Professional, Relevant, Technical, Career, Additional, Key, Core, Selected or Other. So "Work History", "Key Skills" and "Honors and Awards" all count. A line like this that ends in a colon and sits between two list items is a label instead ("Key projects:"), unless it names a Not-a-job section ("Skills:"). This catches resumes that use bold Normal text instead of heading styles.
 
   Title and Subtitle lines count as section headings too. A section heading ends the current job and never belongs to one.
-- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Red Bank, NJ"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
+- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Denver, CO"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
   - `2021 – Present`, `2021 - Current`, `2018–2021`, `2019–21`
   - `Jan 2020 – Mar 2022`, `January 2020 to March 2022`, `01/2020 – 03/2022`
   - `Summer 2017`, `Fall 2016`

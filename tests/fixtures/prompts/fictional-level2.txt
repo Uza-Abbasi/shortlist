@@ -26,7 +26,7 @@ REPLY FORMAT
  "cut_first":["J#.B#","J#"]}
 
 RESUME
-[J1] Northwind Homes — Strategy & Operations Analyst · Red Bank, NJ · 2021 – Present
+[J1] Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present
   [J1.B1] Built weekly operating reviews for the regional leadership team
   [J1.B2] Coordinated cross-department planning for 12 new communities
   [J1.B3] Supported the rollout of a new construction scheduling system
@@ -38,7 +38,7 @@ RESUME
   [J1.B8] Automated weekly sales reporting in Excel and Power BI, saving 10 hours per week
   [J1.B9] Led quality improvement initiative that cut warranty claims 20%
 
-[J2] Fabrikam Foods — Financial Analyst · Parsippany, NJ · Jun 2018 – Mar 2021
+[J2] Fabrikam Foods — Financial Analyst · Boulder, CO · Jun 2018 – Mar 2021
   [J2.B1] Built monthly forecasts for a $300M product line
   [J2.B2] Partnered with supply chain on inventory reduction, freeing $4M in working capital
   [J2.B3] Created variance analysis dashboards for 5 business units
@@ -52,10 +52,10 @@ JOB POSTING
 Company: Adventure Works Communities
 Role: Senior Pricing Analyst
 
-Adventure Works Communities — Senior Pricing Analyst (Hoboken, NJ, hybrid)
+Adventure Works Communities — Senior Pricing Analyst (Denver, CO, hybrid)
 
 About the role
-Adventure Works Communities builds new single-family homes across the Northeast. We're looking for a Senior Pricing Analyst to own pricing strategy for our communities.
+Adventure Works Communities builds new single-family homes across the Mountain West. We're looking for a Senior Pricing Analyst to own pricing strategy for our communities.
 
 What you'll do
 - Set and adjust base prices and lot premiums for 15+ active communities

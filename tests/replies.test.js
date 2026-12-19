@@ -1,7 +1,8 @@
 // T2.8 Real chatbot replies: the prompt in fixtures/prompts/fictional-level2.txt
 // (what buildPrompt makes for the fictional resume and job posting) was pasted
 // into ChatGPT, Claude and Gemini, and each reply was copied with the app's own
-// Copy button. See fixtures/replies/README.md.
+// Copy button. See fixtures/replies/README.md. The place names in the resume
+// and posting were changed afterwards; no reply mentions a place.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -14,7 +15,7 @@ const { parseResume, checkAnswer } = loadSrc('ResumeParser.js', 'AnswerChecker.j
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 // Fingerprint of the prompt these replies answered.
-const PROMPT_SHA256_PREFIX = '5f8186d4bff7ef6c';
+const PROMPT_SHA256_PREFIX = 'f990d7ce9c26fad7';
 
 function readReply(name) {
   return fs.readFileSync(path.join(FIXTURES, 'replies', name + '.txt'), 'utf8');

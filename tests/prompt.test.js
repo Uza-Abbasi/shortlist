@@ -46,11 +46,11 @@ test('level 2 allows job removal except ALWAYS KEEP', () => {
 });
 
 test('locked and non-removable jobs show ALWAYS KEEP', () => {
-  const m = model({ locked: ['fabrikam foods financial analyst parsippany nj'] });
+  const m = model({ locked: ['fabrikam foods financial analyst boulder co'] });
   m.jobs[2].removable = false;
   const text = prompt({ model: m });
-  assert.ok(text.includes('\n[J1] Northwind Homes — Strategy & Operations Analyst · Red Bank, NJ · 2021 – Present\n'));
-  assert.ok(text.includes('\n[J2] Fabrikam Foods — Financial Analyst · Parsippany, NJ · Jun 2018 – Mar 2021  (ALWAYS KEEP)\n'));
+  assert.ok(text.includes('\n[J1] Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present\n'));
+  assert.ok(text.includes('\n[J2] Fabrikam Foods — Financial Analyst · Boulder, CO · Jun 2018 – Mar 2021  (ALWAYS KEEP)\n'));
   assert.ok(text.includes('\n[J3] Contoso Bank — Analyst Intern · New York, NY · Summer 2017  (ALWAYS KEEP)\n'));
 });
 
