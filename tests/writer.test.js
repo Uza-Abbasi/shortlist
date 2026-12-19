@@ -71,6 +71,45 @@ test('removing the last line of a table cell clears the row minimum height', () 
   assert.deepEqual(children.map((c) => c.kind), ['job', 'empty']);
 });
 
+// A body or cell whose children are kept in a list, for removeParagraph_.
+function container(type, kinds) {
+  const children = kinds.map((kind) => ({ kind }));
+  const c = {
+    children,
+    getType: () => type,
+    getChildIndex: (x) => children.indexOf(x),
+    getNumChildren: () => children.length,
+    asBody: () => c,
+    asTableCell: () => c,
+    appendParagraph: () => { const e = { kind: 'empty' }; children.push(e); return e; },
+  };
+  children.forEach((x) => {
+    x.getParent = () => c;
+    x.removeFromParent = () => children.splice(children.indexOf(x), 1);
+  });
+  return c;
+}
+
+test('removing a line in the middle of the body removes just that line', () => {
+  const body = container('BODY_SECTION', ['job', 'bullet', 'next']);
+  removeParagraph_(body.children[1]);
+  assert.deepEqual(body.children.map((c) => c.kind), ['job', 'next']);
+});
+
+test('removing the last line of the body leaves an empty line in its place', () => {
+  const body = container('BODY_SECTION', ['job', 'bullet']);
+  removeParagraph_(body.children[1]);
+  assert.deepEqual(body.children.map((c) => c.kind), ['job', 'empty']);
+});
+
+test('removing a line in the middle of a table cell adds no empty line', () => {
+  let minHeight = 0;
+  const cell = container('TABLE_CELL', ['job', 'bullet', 'next']);
+  cell.getParentRow = () => ({ getMinimumHeight: () => minHeight, setMinimumHeight: (h) => { minHeight = h; } });
+  removeParagraph_(cell.children[1]);
+  assert.deepEqual(cell.children.map((c) => c.kind), ['job', 'next']);
+});
+
 test('a rewrite of a bullet with a long link in it is not a link', () => {
   const p = sizedParagraph([['Wrote ', 10], ['a long linked article title about pricing', 10, 'https://example.com/a'], [' for the blog', 10]]);
   replaceText_(p, 'Wrote about pricing for the company blog', '');
