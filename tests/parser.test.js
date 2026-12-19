@@ -433,6 +433,35 @@ test('company names in Heading 2 above a title line do not become sections when 
   assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Senior Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
 });
 
+// Final review, items 1 and 2.
+test('a plain company line right above a bold title-and-date line stays in the next header', () => {
+  const model = parse([
+    P('Acme Corp', { bold: 'none' }), P('Analyst, 2020 – 2022', { bold: 'all' }), LI('Built pricing models'),
+    P('Fabrikam, Seattle WA', { bold: 'none' }), P('Data Analyst, 2018 – 2020', { bold: 'all' }), LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Fabrikam, Seattle WA · Data Analyst, 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, []);
+});
+
+test('after a "Tools:" line moves up, a plain company line above the bold date line stays in the next header', () => {
+  const model = parse([
+    P('Acme Corp', { bold: 'none' }), P('Analyst, 2020 – 2022', { bold: 'all' }), LI('Built pricing models'),
+    P('Tools: Excel, SQL', { bold: 'none' }), P('Fabrikam, Seattle WA', { bold: 'none' }), P('Data Analyst, 2018 – 2020', { bold: 'all' }),
+    LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Fabrikam, Seattle WA · Data Analyst, 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, [3]);
+});
+
+test('lines in the next table cell are not taken as lines under the last bullet', () => {
+  const lines = [
+    P('Acme Corp'), P('Analyst · 2020 – 2022'), LI('Built pricing models'), P('Austin, TX'), P('Python, SQL'),
+  ].map((l, k) => Object.assign(l, { container: k < 3 ? 'c0' : 'c1' }));
+  const model = parse(lines);
+  assert.deepEqual(model.jobs[0].extraLines, []);
+  assert.equal(model.jobs[0].removable, true);
+});
+
 // ---------- Issue 7: background for the AI ----------
 
 test('fictional resume: Summary, Education and Skills are background; the name and contact lines are not', () => {

@@ -154,7 +154,9 @@ function parseResume(lines, prefs) {
     // Lines right under the job above's last bullet stay with that job when
     // they look like "Tools: Excel, SQL", or are plain above a bold line.
     const underBullet = before.length > 0 && before[0] > 0 && info[before[0] - 1].list;
-    while (underBullet && before.length && trailsJobAbove_(info[before[0]], info[before.length > 1 ? before[1] : a])) {
+    // The bold line must be a header line, not the date line itself, so a
+    // plain company line above a bold "Title, 2018 – 2021" line stays.
+    while (underBullet && before.length && trailsJobAbove_(info[before[0]], before.length > 1 ? info[before[1]] : null)) {
       before.shift();
     }
 
@@ -202,7 +204,8 @@ function parseResume(lines, prefs) {
     if (d.isListJob) {
       const lastList = body.filter((k) => info[k].list).pop();
       // Lines right under the last bullet go with the job if it's removed.
-      for (let k = lastList + 1; k < n && !info[k].empty && !info[k].list && !info[k].section && !claimed[k]; k++) {
+      for (let k = lastList + 1; k < n && !info[k].empty && !info[k].list && !info[k].section && !claimed[k] &&
+        info[k].container === info[lastList].container; k++) {
         extra.push(k);
       }
       let label = null;
@@ -375,7 +378,7 @@ function isListLabel_(info, k) {
 // above a bold one (the next company line).
 function trailsJobAbove_(line, below) {
   if (/^[^:]{1,30}:\s+\S/.test(line.text)) return true;
-  return !line.styled && !below.styled && line.bold === 'none' && below.bold === 'all';
+  return !!below && !line.styled && !below.styled && line.bold === 'none' && below.bold === 'all';
 }
 
 // A date line comes within the next few lines, with no blank line or bullet
