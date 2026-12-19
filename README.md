@@ -1,5 +1,7 @@
 # Shortlist
 
+[![Tests](https://github.com/Uza-Abbasi/shortlist/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Uza-Abbasi/shortlist/actions/workflows/test.yml)
+
 Tailor your Google Docs resume to a job posting. An AI chatbot suggests which jobs and bullets to keep, rewrite or remove; you approve every change. Shortlist then writes a tailored copy (a Google Doc and a PDF). Your original resume is never changed.
 
 ![Demo: Shortlist opens from the resume, the job posting is pasted, a chatbot suggests changes, each one is accepted or rejected, a gap note becomes a new bullet, and Shortlist writes the tailored Doc](docs/images/demo.gif)
@@ -143,7 +145,7 @@ npm test
 
 Tests need Node 20 or later and no other dependencies. To push changes to your own copy, use [clasp](https://github.com/google/clasp) with `rootDir` set to `src`.
 
-The screenshots in `docs/images` come from the made-up resume in `tests/`. After changing a dialog, retake them with `npm run screenshots` (needs Google Chrome and Node 22 or later; set `CHROME` to Chrome's path if it isn't in the usual macOS place). `npm run demo` re-records the demo GIF and video the same way; it also needs macOS with Xcode's command line tools, which encode the video. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
+The screenshots in `docs/images` come from the made-up resume in `tests/`. After changing a dialog, run `npm run check-dialogs` (it clicks through the Tailor and Settings dialogs and checks what they show), then retake the screenshots with `npm run screenshots` (needs Google Chrome and Node 22 or later; set `CHROME` to Chrome's path if it isn't in the usual macOS place). `npm run demo` re-records the demo GIF and video the same way; it also needs macOS with Xcode's command line tools, which encode the video. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
 
 ## License
 
