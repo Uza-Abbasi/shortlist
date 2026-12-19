@@ -59,12 +59,24 @@ function outputFolder_(settings, original) {
   if (settings.folderId) return openFolder_(settings.folderId);
   const parents = original.getParents();
   const parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+  const here = defaultFolderIn_(parent);
+  if (here) return here;
+  try {
+    return parent.createFolder(DEFAULT_FOLDER_NAME);
+  } catch (e) {
+    // The resume sits in someone else's folder that this account can't add to.
+    const root = DriveApp.getRootFolder();
+    return defaultFolderIn_(root) || root.createFolder(DEFAULT_FOLDER_NAME);
+  }
+}
+
+function defaultFolderIn_(parent) {
   const found = parent.getFoldersByName(DEFAULT_FOLDER_NAME);
   while (found.hasNext()) {
     const f = found.next();
     if (!f.isTrashed()) return f;
   }
-  return parent.createFolder(DEFAULT_FOLDER_NAME);
+  return null;
 }
 
 // Doc and PDF names together, so the pair always gets the same name.

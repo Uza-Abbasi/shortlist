@@ -138,3 +138,16 @@ test('when generating fails, the first error is shown even if trashing the parti
     delete global.DocumentApp.openById;
   }
 });
+
+test('when "Tailored resumes" can\'t be created next to the resume, it goes in My Drive', () => {
+  const created = [];
+  const root = {
+    getFoldersByName: () => iter([]),
+    createFolder: (name) => { const f = folder(name, false); created.push(f); return f; },
+  };
+  const shared = { getFoldersByName: () => iter([]), createFolder: () => { throw new Error('Access denied: DriveApp.'); } };
+  global.DriveApp = { getRootFolder: () => root };
+  const out = outputFolder_({ folderId: '' }, { getParents: () => iter([shared]) });
+  assert.equal(created.length, 1);
+  assert.equal(out, created[0]);
+});
