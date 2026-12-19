@@ -22,7 +22,7 @@ function check(text, opts, prefs) {
   return checkAnswer(text, model(prefs), Object.assign({ level: 2, notes: [] }, opts));
 }
 
-const KEEP_B1 = { bullets: [{ id: 'J1.B1', action: 'rewrite', text: 'Built weekly operating reviews for regional leaders', reason: 'Shorter' }] };
+const KEEP_B1 = { bullets: [{ id: 'J1.B1', action: 'rewrite', text: 'Built weekly product health reviews for engineering leaders', reason: 'Shorter' }] };
 
 // ---------- T2.4 reading replies ----------
 
@@ -30,7 +30,7 @@ test('reads clean JSON', () => {
   const result = check(reply(KEEP_B1));
   assert.equal(result.ok, true);
   assert.equal(result.bullets['J1.B1'].action, 'rewrite');
-  assert.equal(result.bullets['J1.B1'].text, 'Built weekly operating reviews for regional leaders');
+  assert.equal(result.bullets['J1.B1'].text, 'Built weekly product health reviews for engineering leaders');
   assert.equal(result.bullets['J1.B1'].reason, 'Shorter');
 });
 
@@ -56,6 +56,14 @@ test('reads JSON written with curly quotes', () => {
 
 test('keeps curly quotes inside text when the JSON itself is fine', () => {
   const result = check(reply({ bullets: [{ id: 'J1.B1', action: 'keep', reason: 'Matches \u201cleadership\u201d in the posting' }] }));
+  assert.equal(result.bullets['J1.B1'].reason, 'Matches \u201cleadership\u201d in the posting');
+});
+
+test('a reply whose quotes were all made curly still reads, keeping curly quotes inside its text', () => {
+  const text = reply({ bullets: [{ id: 'J1.B1', action: 'keep', reason: 'Matches \u201cleadership\u201d in the posting' }] });
+  const smartened = text.replace(/"([^"]*)"/g, '\u201c$1\u201d');
+  const result = check(smartened);
+  assert.equal(result.ok, true);
   assert.equal(result.bullets['J1.B1'].reason, 'Matches \u201cleadership\u201d in the posting');
 });
 
@@ -92,8 +100,8 @@ test('prose only, cut-off JSON or the wrong JSON is not readable', () => {
 
 // ---------- T2.5 validation and rules ----------
 
-const NORTHWIND = 'northwind homes strategy operations analyst denver co';
-const NOTES = [{ requirement: 'SQL experience', note: 'Wrote SQL queries for the monthly sales report at Northwind' }];
+const PROSEWARE = 'proseware senior product analyst austin tx';
+const NOTES = [{ requirement: 'dbt experience', note: 'Wrote dbt models for the monthly usage report at Proseware' }];
 
 function warned(result, fragment) {
   return result.warnings.some((w) => w.includes(fragment));
@@ -142,7 +150,7 @@ test('job removals are dropped at level 1, with a warning', () => {
 });
 
 test('removals of locked or non-removable jobs are dropped, with a warning', () => {
-  const m = model({ locked: [NORTHWIND] });
+  const m = model({ locked: [PROSEWARE] });
   m.jobs[1].removable = false;
   const result = checkAnswer(reply({
     jobs: [{ id: 'J1', action: 'remove', reason: 'x' }, { id: 'J2', action: 'remove', reason: 'x' }],
@@ -158,7 +166,7 @@ test('an unknown action, or a rewrite with no new text, keeps the bullet', () =>
     bullets: [
       { id: 'J1.B1', action: 'shorten', reason: 'x' },
       { id: 'J1.B2', action: 'rewrite', text: '  ', reason: 'x' },
-      { id: 'J1.B3', action: 'REWRITE', text: 'Supported the rollout of a new construction scheduling system', reason: 'same' },
+      { id: 'J1.B3', action: 'REWRITE', text: 'Supported the rollout of a new feature flag system', reason: 'same' },
     ],
   }));
   assert.equal(result.bullets['J1.B1'].action, 'keep');
@@ -173,7 +181,7 @@ test('cut_first drops unknown, protected and already removed items, and duplicat
     jobs: [{ id: 'J3', action: 'remove', reason: 'x' }],
     bullets: [{ id: 'J2.B4', action: 'remove', reason: 'x' }],
     cut_first: ['J3.B2', 'J2.B3', 'J9', 'J1', 'J2.B4', 'J3', 'J1.B3', 'J2.B3', 7],
-  }), model({ locked: [NORTHWIND] }), { level: 2, notes: [] });
+  }), model({ locked: [PROSEWARE] }), { level: 2, notes: [] });
   assert.deepEqual(result.cutFirst, ['J2.B3', 'J1.B3']);
 });
 
@@ -213,25 +221,25 @@ function rewrite(id, text, opts, m) {
   return (m ? checkAnswer(r, m, Object.assign({ level: 2, notes: [] }, opts)) : check(r, opts)).bullets[id];
 }
 
-// J1.B6: "Built product cost models that identified $2.1M in savings across 8 floor plans"
+// J1.B6: "Built cloud cost models that identified $2.1M in savings across 8 services"
 test('number check: a new number is flagged', () => {
-  const b = rewrite('J1.B6', 'Built product cost models that identified $2.1M in savings across 8 floor plans for 500 homes');
+  const b = rewrite('J1.B6', 'Built cloud cost models that identified $2.1M in savings across 8 services for 500 homes');
   assert.deepEqual(b.flags, ['new-number']);
 });
 
 test('number check: a number written differently is flagged ($2.1M → $2.1 million)', () => {
-  const b = rewrite('J1.B6', 'Built product cost models that found $2.1 million in savings across 8 floor plans');
+  const b = rewrite('J1.B6', 'Built cloud cost models that found $2.1 million in savings across 8 services');
   assert.ok(b.flags.includes('number-changed'));
 });
 
 test('number check: a dropped number is flagged (8 → eight)', () => {
-  const b = rewrite('J1.B6', 'Built product cost models that identified $2.1M in savings across eight floor plans');
+  const b = rewrite('J1.B6', 'Built cloud cost models that identified $2.1M in savings across eight services');
   assert.deepEqual(b.flags, ['number-changed']);
 });
 
 test('number check: numbers kept exactly are not flagged (1,200, 3, 20%)', () => {
-  assert.deepEqual(rewrite('J1.B4', 'Conducted research with 1,200 homebuyers to shape product design for 3 new communities').flags, []);
-  assert.deepEqual(rewrite('J1.B9', 'Led a quality initiative that cut warranty claims 20%').flags, []);
+  assert.deepEqual(rewrite('J1.B4', 'Conducted research with 1,200 customers to shape the redesign of 3 onboarding flows').flags, []);
+  assert.deepEqual(rewrite('J1.B9', 'Led a reliability push that cut support tickets 20%').flags, []);
 });
 
 test('number check for adds: numbers must come from the notes or that job\'s bullets', () => {
@@ -246,20 +254,20 @@ test('number check for adds: numbers must come from the notes or that job\'s bul
 
 test('verb check: a stronger role verb is flagged, the same verb is not', () => {
   assert.deepEqual(
-    rewrite('J1.B4', 'Led consumer research with 1,200 homebuyers to guide product design for 3 new communities').flags,
+    rewrite('J1.B4', 'Led user research with 1,200 customers to guide the redesign of 3 onboarding flows').flags,
     ['stronger-role']);
-  assert.deepEqual(rewrite('J1.B9', 'Led a quality improvement initiative that cut warranty claims 20%').flags, []);
+  assert.deepEqual(rewrite('J1.B9', 'Led a reliability initiative that cut support tickets 20%').flags, []);
   assert.deepEqual(
-    rewrite('J1.B3', 'Spearheaded the rollout of a new construction scheduling system').flags,
+    rewrite('J1.B3', 'Spearheaded the rollout of a new feature flag system').flags,
     ['stronger-role']);
   assert.deepEqual(
-    rewrite('J1.B3', '"Managed" the rollout of a new construction scheduling system').flags,
+    rewrite('J1.B3', '"Managed" the rollout of a new feature flag system').flags,
     ['stronger-role'], 'punctuation and case are ignored');
 });
 
-// J2.B1: "Built monthly forecasts for a $300M product line"
+// J2.B1: "Built monthly revenue forecasts for a $300M subscription business"
 test('length check: flagged only when more than 30% longer', () => {
-  const original = 'Built monthly forecasts for a $300M product line';
+  const original = 'Built monthly revenue forecasts for a $300M subscription business';
   const limit = Math.floor(original.length * 1.3);
   const pad = (len) => original + ' ' + 'x'.repeat(len - original.length - 1);
   assert.deepEqual(rewrite('J2.B1', pad(limit)).flags, []);
@@ -268,9 +276,9 @@ test('length check: flagged only when more than 30% longer', () => {
 
 test('period fix: the rewrite ends like the original', () => {
   assert.equal(rewrite('J2.B1', 'Built monthly forecasts for a $300M line.').text, 'Built monthly forecasts for a $300M line');
-  const withPeriod = parseResume(number([P('Acme — Analyst'), P('2020 – 2022'), P('Built pricing models for 12 communities.')]));
-  assert.equal(rewrite('J1.B1', 'Built pricing models used in 12 communities', {}, withPeriod).text,
-    'Built pricing models used in 12 communities.');
+  const withPeriod = parseResume(number([P('Acme — Analyst'), P('2020 – 2022'), P('Built pricing models for 12 markets.')]));
+  assert.equal(rewrite('J1.B1', 'Built pricing models used in 12 markets', {}, withPeriod).text,
+    'Built pricing models used in 12 markets.');
 });
 
 test('period fix for adds: new bullets end like that job\'s bullets', () => {
@@ -288,12 +296,12 @@ test('formatting note: attached to rewrites of bullets that had bold or italic t
 });
 
 test('several flags come in a fixed order', () => {
-  const b = rewrite('J1.B5', 'Led due diligence for a $45 million land acquisition, building the financial model used by executives and the board');
+  const b = rewrite('J1.B5', 'Led due diligence for a $45 million acquisition, building the revenue model used by executives and the board');
   assert.deepEqual(b.flags, ['new-number', 'number-changed', 'stronger-role', 'formatting']);
 });
 
 test('a rewrite that only adds a final period is a keep', () => {
-  const b = rewrite('J2.B1', 'Built monthly forecasts for a $300M product line.');
+  const b = rewrite('J2.B1', 'Built monthly revenue forecasts for a $300M subscription business.');
   assert.deepEqual(b, { action: 'keep', text: '', reason: 'Matches posting', flags: [] });
 });
 
@@ -325,7 +333,7 @@ test('IDs written the way the prompt shows them, or with odd case and spacing, a
 test('bullets and jobs given as objects keyed by ID are understood', () => {
   const result = check(JSON.stringify({
     jobs: { J3: { action: 'remove', reason: 'Old internship' } },
-    bullets: { 'J1.B1': { action: 'rewrite', text: 'Built weekly operating reviews for regional leaders', reason: 'x' }, 'J1.B2': 'remove' },
+    bullets: { 'J1.B1': { action: 'rewrite', text: 'Built weekly product health reviews for engineering leaders', reason: 'x' }, 'J1.B2': 'remove' },
   }));
   assert.equal(result.ok, true);
   assert.equal(result.jobs.J3.action, 'remove');
@@ -356,7 +364,7 @@ test('a reply that mentions none of the bullets is not usable, so the fix-up mes
 const HEDGED = parseResume(number([
   P('Acme — Analyst'), P('2020 – 2022'),
   P('Assisted with month-end close for 3 entities'),
-  P('Contributed to pricing for 12 communities'),
+  P('Contributed to pricing for 12 markets'),
   P('Helped plan the annual budget'),
   P('Co-led the vendor review with the finance team'),
   P('Participated in quarterly planning'),
@@ -365,27 +373,63 @@ const HEDGED = parseResume(number([
 ]), {});
 
 test('dropping a hedge word from rule 1 ("Supported", "Assisted", "Co-"…) is flagged as a stronger role', () => {
-  assert.deepEqual(rewrite('J1.B3', 'Implemented a new construction scheduling system').flags, ['stronger-role']);
-  assert.deepEqual(rewrite('J1.B3', 'Supported the rollout of a new scheduling system for construction').flags, []);
+  assert.deepEqual(rewrite('J1.B3', 'Implemented a new feature flag system').flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B3', 'Supported the rollout of a new system for feature flags').flags, []);
   assert.deepEqual(rewrite('J1.B1', 'Orchestrated month-end close for 3 entities', {}, HEDGED).flags, ['stronger-role']);
   assert.deepEqual(rewrite('J1.B1', 'Assisted in month-end close for 3 entities', {}, HEDGED).flags, []);
-  assert.deepEqual(rewrite('J1.B2', 'Pricing lead for 12 communities', {}, HEDGED).flags, ['stronger-role']);
+  assert.deepEqual(rewrite('J1.B2', 'Pricing lead for 12 markets', {}, HEDGED).flags, ['stronger-role']);
   assert.deepEqual(rewrite('J1.B3', 'Planned the annual budget', {}, HEDGED).flags, ['stronger-role']);
   assert.deepEqual(rewrite('J1.B4', 'Led the vendor review with the finance team', {}, HEDGED).flags, ['stronger-role']);
   assert.deepEqual(rewrite('J1.B5', 'Drove quarterly planning', {}, HEDGED).flags, ['stronger-role']);
 });
 
 test('a stronger verb in a hyphenated or -ing first word, or a new inflating verb, is flagged', () => {
-  // J2.B4: "Coordinated the annual budget process across 14 cost centers"
+  // J2.B4: "Coordinated the quarterly planning process across 14 engineering teams"
   for (const verb of ['Co-led', 'Leading', 'Architected', 'Orchestrated', 'Spearheading', 'Supervised']) {
-    assert.deepEqual(rewrite('J2.B4', verb + ' the annual budget process across 14 cost centers').flags, ['stronger-role'], verb);
+    assert.deepEqual(rewrite('J2.B4', verb + ' the quarterly planning process across 14 engineering teams').flags, ['stronger-role'], verb);
   }
 });
 
 test('number qualifiers count as part of the number ("1,200" → "1,200+", "~20%" → "20%", "2x")', () => {
-  assert.deepEqual(rewrite('J1.B4', 'Conducted consumer research with 1,200+ homebuyers to guide product design for 3 new communities').flags,
+  assert.deepEqual(rewrite('J1.B4', 'Conducted consumer research with 1,200+ customers to guide the redesign of 3 onboarding flows').flags,
     ['new-number', 'number-changed']);
   assert.deepEqual(rewrite('J1.B6', 'Cut costs 20% across 5 plants', {}, HEDGED).flags, ['new-number', 'number-changed']);
   assert.deepEqual(rewrite('J1.B7', 'Doubled sales in one year', {}, HEDGED).flags, ['number-changed']);
   assert.deepEqual(rewrite('J1.B7', 'Grew sales 2x within one year', {}, HEDGED).flags, []);
+});
+
+// ---------- Carried-over fixes (post-beta) ----------
+
+test('rewrite and add text loses markdown emphasis and an ID the AI echoed at the start', () => {
+  const plain = 'Built weekly product health reviews for engineering leaders';
+  assert.equal(rewrite('J1.B1', '**Built** weekly product health reviews for *engineering* leaders').text, plain);
+  assert.equal(rewrite('J1.B1', '__Built__ weekly product health reviews for engineering leaders').text, plain);
+  assert.equal(rewrite('J1.B1', '[J1.B1] Built weekly product health reviews for engineering leaders').text, plain);
+  assert.equal(rewrite('J1.B1', 'J1.B1: Built weekly product health reviews for engineering leaders').text, plain);
+  assert.equal(rewrite('J1.B1', 'Built reviews of the sales_pace model for 5 * 3 teams').text, 'Built reviews of the sales_pace model for 5 * 3 teams');
+  const add = check(reply({ add: [{ job: 'J1', text: '[J1] Wrote **SQL** queries for the monthly sales report', reason: 'x' }] }), { notes: NOTES });
+  assert.equal(add.adds[0].text, 'Wrote SQL queries for the monthly sales report');
+});
+
+test('a job Shortlist can\'t remove is not called "always keep"', () => {
+  const m = model();
+  m.jobs[2].removable = false;
+  const result = checkAnswer(reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'x' }] }), m, { level: 2, notes: [] });
+  assert.equal(result.jobs.J3.action, 'keep');
+  assert.deepEqual(result.warnings, ['The AI suggested removing job J3, which Shortlist can\'t remove from this layout, so it is kept.']);
+});
+
+test('an entry without an ID gets a clear warning, not a blank ID', () => {
+  const result = check(reply({ jobs: [null], bullets: [{ id: 'J1.B1', action: 'keep', reason: '' }, { action: 'remove' }] }));
+  assert.deepEqual(result.warnings, [
+    'The AI listed a job without an ID, so it was ignored.',
+    'The AI listed a bullet without an ID, so it was ignored.',
+  ]);
+});
+
+test('a missing or unknown level is treated as level 1 (bullets only)', () => {
+  const r = reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'x' }] });
+  assert.equal(check(r, { level: undefined }).jobs.J3.action, 'keep');
+  assert.equal(check(r, { level: 'three' }).jobs.J3.action, 'keep');
+  assert.equal(check(r, { level: 2 }).jobs.J3.action, 'remove');
 });

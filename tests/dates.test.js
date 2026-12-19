@@ -50,16 +50,16 @@ test('en dash, em dash and hyphen, with or without spaces', () => {
 });
 
 test('a date at the start, middle or end of a line, with its position', () => {
-  const end = found('Denver, CO · 2021 – Present');
-  assert.equal(end.index, 'Denver, CO · '.length);
+  const end = found('Austin, TX · 2021 – Present');
+  assert.equal(end.index, 'Austin, TX · '.length);
   assert.equal(end.length, '2021 – Present'.length);
 
-  const start = found('Jun 2021 – Present, Denver, CO');
+  const start = found('Jun 2021 – Present, Austin, TX');
   assert.equal(start.index, 0);
   assert.equal(start.length, 'Jun 2021 – Present'.length);
 
-  const middle = found('Northwind Homes | 2019 - 2021 | Analyst');
-  assert.equal(middle.index, 'Northwind Homes | '.length);
+  const middle = found('Proseware | 2019 - 2021 | Analyst');
+  assert.equal(middle.index, 'Proseware | '.length);
 });
 
 test('month names ignore case', () => {
@@ -72,7 +72,7 @@ test('single years and other numbers are not date ranges', () => {
     'Top 10 of 2019',
     'Q3 2020 results',
     'Grew revenue in 2019 - 20% above plan',
-    'B.S. Finance, May 2018',
+    'B.S. Information Systems, May 2018',
     'Managed $300M across 2,021 accounts',
     'Call 2015-2017-555',
     '',
@@ -89,7 +89,7 @@ function pick(m) {
 
 test('a month-only start when the end has the year (internships)', () => {
   assert.deepEqual(pick(found('Jun – Aug 2019')), { start: 'Jun', end: 'Aug 2019' });
-  assert.deepEqual(pick(found('Contoso Bank · May–Aug 2022')), { start: 'May', end: 'Aug 2022' });
+  assert.deepEqual(pick(found('Relecloud · May–Aug 2022')), { start: 'May', end: 'Aug 2022' });
   assert.deepEqual(pick(found('June to August 2017')), { start: 'June', end: 'August 2017' });
 });
 

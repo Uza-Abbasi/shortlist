@@ -48,9 +48,9 @@ const doc = (children) => ({ getBody: () => container(children) });
 test('paragraphs and list items in order, with heading style and container', () => {
   const { lines, elements } = readResume(doc([P('Jordan Lee', 'TITLE'), P('Acme — Analyst', 'HEADING2'), LI('Built models')]));
   assert.deepEqual(lines, [
-    { i: 0, type: 'paragraph', text: 'Jordan Lee', heading: 'TITLE', container: 'body', inlineFormatting: false },
-    { i: 1, type: 'paragraph', text: 'Acme — Analyst', heading: 'HEADING2', container: 'body', inlineFormatting: false },
-    { i: 2, type: 'listItem', text: 'Built models', heading: 'NORMAL', container: 'body', inlineFormatting: false },
+    { i: 0, type: 'paragraph', text: 'Jordan Lee', heading: 'TITLE', container: 'body', inlineFormatting: false, bold: 'none' },
+    { i: 1, type: 'paragraph', text: 'Acme — Analyst', heading: 'HEADING2', container: 'body', inlineFormatting: false, bold: 'none' },
+    { i: 2, type: 'listItem', text: 'Built models', heading: 'NORMAL', container: 'body', inlineFormatting: false, bold: 'none' },
   ]);
   assert.equal(elements.length, 3);
   assert.equal(elements[2].getText(), 'Built models');
@@ -79,4 +79,14 @@ test('inline formatting: bold, italic, underline or a link on part of the text, 
     P(''),
   ]));
   assert.deepEqual(lines.map((l) => l.inlineFormatting), [true, false, true, false, false]);
+});
+
+test('bold: all, none or some of the letters and digits (spaces and punctuation do not count)', () => {
+  const { lines } = readResume(doc([
+    P([['Acme Corp', { bold: true }], ['  ']]),
+    P('Tools: Excel, SQL'),
+    P([['Acme', { bold: true }], [' Corp']]),
+    P(''),
+  ]));
+  assert.deepEqual(lines.map((l) => l.bold), ['all', 'none', 'some', 'none']);
 });

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1100px; height: 720px; overflow: hidden; font-family: Roboto, Arial, sans-serif; color: #202124; background: #f8f9fa; }
+  .hidden { display: none !important; }
+  /* A plain document editor, standing in for Google Docs */
+  .chrome { position: absolute; left: 0; right: 0; top: 0; height: 78px; background: #f9fbfd; border-bottom: 1px solid #e3e6ea; padding: 10px 16px; display: flex; gap: 12px; }
+  .docicon { width: 26px; height: 34px; border-radius: 3px; background: #4285f4; position: relative; margin-top: 4px; }
+  .docicon::after { content: ''; position: absolute; left: 6px; right: 6px; top: 12px; height: 12px; border-top: 2px solid #fff; border-bottom: 2px solid #fff; }
+  #docTitle { font-size: 18px; line-height: 26px; }
+  .menu { display: flex; gap: 2px; font-size: 14px; color: #444; margin-top: 4px; }
+  .menu span { padding: 3px 7px; border-radius: 4px; }
+  .menu span.on { background: #e8eaed; }
+  .canvas { position: absolute; left: 0; right: 0; top: 78px; bottom: 0; overflow: hidden; }
+  .page { width: 700px; margin: 22px auto 0; background: #fff; box-shadow: 0 1px 3px rgba(60,64,67,.25); padding: 48px 64px 80px; font: 14px/1.45 Arial, sans-serif; transition: none; }
+  .page .name { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
+  .page .contact { color: #5f6368; font-size: 13px; margin-bottom: 8px; }
+  .page .section { font-weight: 700; font-size: 13px; letter-spacing: 1px; border-bottom: 1px solid #dadce0; margin: 12px 0 6px; padding-bottom: 2px; }
+  .page .job { font-weight: 700; margin-top: 8px; }
+  .page .when { color: #5f6368; font-size: 13px; }
+  .page .group { font-style: italic; margin-top: 2px; }
+  .page .li { position: relative; padding-left: 18px; }
+  .page .li::before { content: '•'; position: absolute; left: 4px; }
+  .page .rw { background: #fff1a8; }
+  .page .add { background: #cdeed5; }
+  #dropdown { position: absolute; top: 66px; left: 0; width: 190px; background: #fff; border-radius: 6px; box-shadow: 0 2px 10px rgba(60,64,67,.3); padding: 6px 0; font-size: 14px; }
+  #dropdown div { padding: 8px 16px; }
+  #dropdown div.on { background: #e8f0fe; }
+  #dim { position: absolute; inset: 0; background: rgba(32,33,36,.5); }
+  #dlg { position: absolute; left: 60px; top: 100px; background: #fff; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.35); overflow: hidden; }
+  #dlg .bar { display: flex; align-items: center; padding: 16px 20px 8px 24px; font: 400 18px/24px "Google Sans", Roboto, Arial, sans-serif; }
+  #dlg .bar span { flex: 1; }
+  #dlg .bar i { font-style: normal; color: #5f6368; }
+  iframe { display: block; border: 0; width: 980px; height: 560px; }
+  /* A generic chatbot window */
+  #chat { position: absolute; left: 150px; top: 100px; width: 800px; height: 600px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column; }
+  #chat .top { padding: 14px 20px; border-bottom: 1px solid #e3e6ea; font-weight: 600; color: #3c4043; }
+  #chat .msgs { flex: 1; padding: 20px 26px; display: flex; flex-direction: column; gap: 16px; font-size: 14px; line-height: 1.5; }
+  #chat .you { align-self: flex-end; max-width: 78%; background: #f1f3f4; border-radius: 16px; padding: 12px 16px; }
+  #chat .you p { margin: 0; }
+  #chat .you .more { color: #5f6368; }
+  #chat .ai { max-width: 92%; }
+  #chat pre { margin: 0; background: #f8f9fa; border: 1px solid #e3e6ea; border-radius: 8px; padding: 12px 14px; font: 12.5px/1.5 Menlo, monospace; white-space: pre-wrap; }
+  #chat .copy { display: inline-block; margin-top: 8px; border: 1px solid #dadce0; border-radius: 14px; padding: 3px 12px; font-size: 13px; color: #3c4043; }
+  #chat .box { margin: 0 20px 18px; border: 1px solid #dadce0; border-radius: 22px; padding: 12px 18px; color: #80868b; }
+  #caption { position: absolute; left: 50%; transform: translateX(-50%); background: rgba(32,33,36,.94); color: #fff; font-size: 21px; padding: 10px 24px; border-radius: 26px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.25); z-index: 5; }
+  #caption.top { top: 28px; }
+  #caption.bottom { bottom: 26px; }
+  #card { position: absolute; inset: 0; background: #f3f7fe; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 6; }
+  #card h1 { font: 700 64px/1.1 "Google Sans", Roboto, Arial, sans-serif; margin: 0 0 18px; color: #1a73e8; letter-spacing: -1px; }
+  #card p { font-size: 26px; margin: 6px 0; color: #3c4043; }
+  #card .small { font-size: 19px; color: #5f6368; margin-top: 22px; }
+  #cursor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; z-index: 9; pointer-events: none; }
+  #ripple { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(26,115,232,.28); border: 2px solid rgba(26,115,232,.6); z-index: 8; pointer-events: none; }
+</style></head><body>
+<div class="chrome"><div class="docicon"></div><div><div id="docTitle">Jordan Lee Resume</div>
+  <div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Tools</span><span>Extensions</span><span>Help</span><span id="mShortlist">Shortlist</span></div></div></div>
+<div class="canvas"><div class="page" id="page"></div></div>
+<div id="dropdown" class="hidden"><div id="mTailor">Tailor resume</div><div>Settings</div></div>
+<div id="dim" class="hidden"></div>
+<div id="dlg" class="hidden"><div class="bar"><span>Tailor resume</span><i>✕</i></div><iframe id="f" src="tailor.html"></iframe></div>
+<div id="chat" class="hidden"><div class="top">Any AI chatbot</div>
+  <div class="msgs">
+    <div class="you"><p>You are helping tailor a resume to a job posting. Suggest changes; the person will approve each one.</p><p class="more">RULES · 1. Never invent facts. Keep every number, tool and result exactly as in the original…</p></div>
+    <div class="ai hidden" id="aiMsg"><pre id="aiText"></pre><span class="copy" id="chatCopy">⧉ Copy</span></div>
+  </div>
+  <div class="box">Message the chatbot…</div></div>
+<div id="caption" class="hidden"></div>
+<div id="card" class="hidden"></div>
+<svg id="cursor" viewBox="0 0 26 26"><path d="M4 2 L4 21 L9 16.5 L12.5 24 L15.5 22.6 L12 15.2 L18.5 15.2 Z" fill="#202124" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<div id="ripple" class="hidden"></div>
+<script>
+  // Lays out the resume lines like a simple document. plan (optional) applies rewrites, removals and adds.
+  function renderDoc(lines, plan) {
+    const page = document.getElementById('page');
+    page.innerHTML = '';
+    const rewrites = {}; const removed = new Set(); const adds = {};
+    if (plan) {
+      plan.rewrites.forEach((r) => { rewrites[r.i] = r.text; });
+      plan.removals.forEach((i) => removed.add(i));
+      plan.adds.forEach((a) => { (adds[a.after] = adds[a.after] || []).push(a.text); });
+    }
+    let prevJob = false;
+    lines.forEach((l, k) => {
+      const t = l.text;
+      if (!removed.has(l.i)) {
+        const d = document.createElement('div');
+        if (k === 0) d.className = 'name';
+        else if (k === 1) d.className = 'contact';
+        else if (!t.trim()) { d.style.height = '4px'; }
+        else if (t === t.toUpperCase() && /[A-Z]/.test(t) && t.length < 20) d.className = 'section';
+        else if (l.type === 'listItem') d.className = 'li' + (rewrites[l.i] !== undefined ? ' rw' : '');
+        else if (t.includes(' — ')) d.className = 'job';
+        else if (prevJob) d.className = 'when';
+        else if (/:$/.test(t)) d.className = 'group';
+        d.textContent = rewrites[l.i] !== undefined ? rewrites[l.i] : t;
+        page.append(d);
+      }
+      (adds[l.i] || []).forEach((text) => { const a = document.createElement('div'); a.className = 'li add'; a.textContent = text; page.append(a); });
+      prevJob = t.includes(' — ');
+    });
+  }
+</script>
+</body></html>

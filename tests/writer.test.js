@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const { loadSrc } = require('./helpers/loadSrc');
 
 global.DocumentApp = { ElementType: { TABLE_CELL: 'TABLE_CELL', BODY_SECTION: 'BODY_SECTION' } };
-const { replaceText_, removeParagraph_, outputFolder_, existingNames_ } =
-  loadSrc('EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
+const { replaceText_, removeParagraph_, outputFolder_, existingNames_, writeTailored_, addBulletAfter_ } =
+  loadSrc('FileNamer.js', 'EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
 
 // A paragraph whose characters each carry a font size and a link. Inserted
 // text takes both from the character before it, as Google Docs does.
@@ -71,6 +71,45 @@ test('removing the last line of a table cell clears the row minimum height', () 
   assert.deepEqual(children.map((c) => c.kind), ['job', 'empty']);
 });
 
+// A body or cell whose children are kept in a list, for removeParagraph_.
+function container(type, kinds) {
+  const children = kinds.map((kind) => ({ kind }));
+  const c = {
+    children,
+    getType: () => type,
+    getChildIndex: (x) => children.indexOf(x),
+    getNumChildren: () => children.length,
+    asBody: () => c,
+    asTableCell: () => c,
+    appendParagraph: () => { const e = { kind: 'empty' }; children.push(e); return e; },
+  };
+  children.forEach((x) => {
+    x.getParent = () => c;
+    x.removeFromParent = () => children.splice(children.indexOf(x), 1);
+  });
+  return c;
+}
+
+test('removing a line in the middle of the body removes just that line', () => {
+  const body = container('BODY_SECTION', ['job', 'bullet', 'next']);
+  removeParagraph_(body.children[1]);
+  assert.deepEqual(body.children.map((c) => c.kind), ['job', 'next']);
+});
+
+test('removing the last line of the body leaves an empty line in its place', () => {
+  const body = container('BODY_SECTION', ['job', 'bullet']);
+  removeParagraph_(body.children[1]);
+  assert.deepEqual(body.children.map((c) => c.kind), ['job', 'empty']);
+});
+
+test('removing a line in the middle of a table cell adds no empty line', () => {
+  let minHeight = 0;
+  const cell = container('TABLE_CELL', ['job', 'bullet', 'next']);
+  cell.getParentRow = () => ({ getMinimumHeight: () => minHeight, setMinimumHeight: (h) => { minHeight = h; } });
+  removeParagraph_(cell.children[1]);
+  assert.deepEqual(cell.children.map((c) => c.kind), ['job', 'next']);
+});
+
 test('a rewrite of a bullet with a long link in it is not a link', () => {
   const p = sizedParagraph([['Wrote ', 10], ['a long linked article title about pricing', 10, 'https://example.com/a'], [' for the blog', 10]]);
   replaceText_(p, 'Wrote about pricing for the company blog', '');
@@ -113,4 +152,95 @@ test('a chosen output folder that is in the trash is refused', () => {
 test('names of files in the trash do not count as taken', () => {
   const f = folder('Tailored resumes', false, [file('Jordan Lee Resume – Acme', true), file('Jordan Lee Resume – Globex.pdf', false)]);
   assert.deepEqual(existingNames_(f), ['Jordan Lee Resume – Globex']);
+});
+
+// ---------- Carried-over fixes (post-beta): Google errors ----------
+
+const SETTINGS = { resumeId: 'r', folderId: '', fileName: { base: 'Jordan Lee Resume', includeCompany: false } };
+const INPUT = { company: '', role: '', today: { year: 2026, month: 12, day: 18 }, model: { jobs: [] }, decisions: {}, level: 2 };
+
+test('a resume that was deleted or unshared gives Shortlist\'s message, not Google\'s', () => {
+  global.DriveApp = { getFileById: () => { throw new Error('No item with the given ID could be found.'); } };
+  assert.throws(() => writeTailored_(SETTINGS, INPUT), /Can't open that resume\./);
+});
+
+test('when generating fails, the first error is shown even if trashing the partial copy fails too', () => {
+  const out = folder('Tailored resumes', false, []);
+  const parent = { getFoldersByName: () => iter([out]) };
+  const copy = { getId: () => 'copy', setTrashed: () => { throw new Error('Drive said no'); } };
+  const original = { getParents: () => iter([parent]), makeCopy: () => copy };
+  global.DriveApp = { getFileById: () => original };
+  global.DocumentApp.openById = () => { throw new Error('Docs is busy'); };
+  try {
+    assert.throws(() => writeTailored_(SETTINGS, INPUT), /Docs is busy/);
+  } finally {
+    delete global.DocumentApp.openById;
+  }
+});
+
+test('when "Tailored resumes" can\'t be created next to the resume, it goes in My Drive', () => {
+  const created = [];
+  const root = {
+    getFoldersByName: () => iter([]),
+    createFolder: (name) => { const f = folder(name, false); created.push(f); return f; },
+  };
+  const shared = { getFoldersByName: () => iter([]), createFolder: () => { throw new Error('Access denied: DriveApp.'); } };
+  global.DriveApp = { getRootFolder: () => root };
+  const out = outputFolder_({ folderId: '' }, { getParents: () => iter([shared]) });
+  assert.equal(created.length, 1);
+  assert.equal(out, created[0]);
+});
+
+// ---------- Carried-over fixes (post-beta): custom output folder ----------
+
+test('when the copy can\'t be saved in the chosen folder, Shortlist says so instead of Google\'s error', () => {
+  const chosen = folder('Team folder', false, []);
+  const original = { makeCopy: () => { throw new Error('Access denied: DriveApp.'); } };
+  global.DriveApp = { getFileById: () => original, getFolderById: () => chosen };
+  assert.throws(() => writeTailored_(Object.assign({}, SETTINGS, { folderId: 'f'.repeat(30) }), INPUT),
+    /Can't save into that folder/);
+});
+
+// ---------- Gap notes: Adds ----------
+
+// A list item or paragraph in a container, with a sized text model, that can
+// be copied and inserted the way Google Docs does.
+function bulletIn(container, type, runs) {
+  const p = sizedParagraph(runs);
+  p.getType = () => type;
+  p.getParent = () => container;
+  p.copy = () => { const c = sizedParagraph(runs); c.getType = () => type; c.copy = p.copy; c.copiedFrom = p; return c; };
+  return p;
+}
+function docContainer() {
+  const children = [];
+  const c = {
+    children,
+    getChildIndex: (x) => children.indexOf(x),
+    insertListItem: (k, item) => { item.getParent = () => c; children.splice(k, 0, item); item.kind = 'LIST_ITEM'; return item; },
+    insertParagraph: (k, para) => { para.getParent = () => c; children.splice(k, 0, para); para.kind = 'PARAGRAPH'; return para; },
+  };
+  return c;
+}
+
+test('an added bullet is a copy of the job\'s last bullet, inserted right after it, with the new text', () => {
+  global.DocumentApp.ElementType.LIST_ITEM = 'LIST_ITEM';
+  const body = docContainer();
+  const last = bulletIn(body, 'LIST_ITEM', [['Ran weekly reviews', 11]]);
+  body.children.push({ kind: 'header' }, last, { kind: 'next job' });
+  const added = addBulletAfter_(last, 'Wrote dbt models for reporting', '');
+  assert.deepEqual(body.children.map((x) => x.kind || (x === last ? 'last' : '?')), ['header', 'last', 'LIST_ITEM', 'next job']);
+  assert.equal(added.copiedFrom, last);
+  assert.equal(added.text.getText(), 'Wrote dbt models for reporting');
+  assert.deepEqual(added.sizes(), [11]);
+});
+
+test('a paragraph bullet keeps its typed marker, and a second add goes after the first', () => {
+  const body = docContainer();
+  const last = bulletIn(body, 'PARAGRAPH', [['• Ran weekly reviews', 11]]);
+  body.children.push(last);
+  const first = addBulletAfter_(last, 'Wrote dbt models', '• ');
+  const second = addBulletAfter_(first, 'Mentored 2 analysts', '• ');
+  assert.deepEqual(body.children.map((x) => x.text.getText()), ['• Ran weekly reviews', '• Wrote dbt models', '• Mentored 2 analysts']);
+  assert.equal(second.kind, 'PARAGRAPH');
 });

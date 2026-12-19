@@ -29,6 +29,7 @@ function template(name) {
     text: l.text.replace('MONTH 20XX - PRESENT', 'Jan 2021 - Present')
       .replace('MONTH 20XX - MONTH 20XX', 'Mar 2018 - Dec 2020'),
     inlineFormatting: l.bold === 'some' || l.italic === 'some',
+    bold: l.bold,
   }));
 }
 
@@ -45,10 +46,10 @@ test('fictional resume: three jobs, bold Normal section names, education set asi
     { id: 'J2', bullets: 4 },
     { id: 'J3', bullets: 2 },
   ]);
-  assert.equal(model.jobs[0].header, 'Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present');
-  assert.equal(model.jobs[2].header, 'Contoso Bank — Analyst Intern · New York, NY · Summer 2017');
+  assert.equal(model.jobs[0].header, 'Proseware — Senior Product Analyst · Austin, TX · 2021 – Present');
+  assert.equal(model.jobs[2].header, 'Relecloud — Software Engineering Intern · San Jose, CA · Summer 2017');
   assert.deepEqual(model.ignored, [
-    { header: 'State University — B.S. Finance · 2014 – 2018', key: 'state university b s finance', auto: true },
+    { header: 'State University — B.S. Information Systems · 2014 – 2018', key: 'state university b s information systems', auto: true },
   ]);
 });
 
@@ -59,7 +60,7 @@ test('IDs, text, line numbers and formatting of bullets', () => {
   ]);
   assert.deepEqual(job.bullets[4], {
     id: 'J1.B5',
-    text: 'Supported due diligence for a $45M land acquisition, building the financial model used by executives',
+    text: 'Supported due diligence for a $45M acquisition, building the revenue model used by executives',
     marker: '',
     i: 15,
     hasInlineFormatting: true,
@@ -124,7 +125,7 @@ test('date line first, company line after it (Coral layout)', () => {
 
 test('every non-list line between the date and the first bullet is header', () => {
   const model = parse([
-    P('Acme Corp'), P('2020 – 2022'), P('A regional homebuilder with 40 communities across the Mountain West.'), LI('Built models'),
+    P('Acme Corp'), P('2020 – 2022'), P('A software company with 40 products used across North America.'), LI('Built models'),
   ]);
   assert.deepEqual(model.jobs[0].headerLines, [0, 1, 2]);
 });
@@ -171,7 +172,7 @@ test('Title and Subtitle lines are never part of a job', () => {
 test('jobs with no list items: each paragraph is one bullet', () => {
   const model = parse([
     H('HEADING2', 'Acme / Analyst'), H('HEADING3', 'Jan 2021 - Present, Boston'),
-    P('Built pricing models for 12 communities and presented them to the leadership team.'),
+    P('Built pricing models for 12 markets and presented them to the leadership team.'),
     P('Ran the weekly operating review.'),
     H('HEADING2', 'Globex / Intern'), H('HEADING3', 'Summer 2019'),
     P('Wrote market reports.'),
@@ -224,26 +225,26 @@ test('education and similar sections start as Not a job', () => {
 });
 
 test('a saved "this is a job" choice wins over the section default', () => {
-  const model = parse(fictional(), { included: ['state university b s finance'] });
+  const model = parse(fictional(), { included: ['state university b s information systems'] });
   assert.equal(model.jobs.length, 4);
   assert.equal(model.jobs[3].id, 'J4');
   assert.deepEqual(model.ignored, []);
 });
 
 test('a job kept only by a saved "this is a job" choice says so, so the scan screen can save it again', () => {
-  const model = parse(fictional(), { included: ['state university b s finance', 'northwind homes strategy operations analyst denver co'] });
+  const model = parse(fictional(), { included: ['state university b s information systems', 'proseware senior product analyst austin tx'] });
   assert.deepEqual(model.jobs.map((j) => [j.id, j.included]), [['J1', false], ['J2', false], ['J3', false], ['J4', true]]);
 });
 
 test('locked and ignored come from saved choices, matched by header key', () => {
   const model = parse(fictional(), {
-    locked: ['northwind homes strategy operations analyst denver co'],
-    ignored: ['contoso bank analyst intern new york ny'],
+    locked: ['proseware senior product analyst austin tx'],
+    ignored: ['relecloud software engineering intern san jose ca'],
   });
   assert.deepEqual(model.jobs.map((j) => [j.id, j.locked]), [['J1', true], ['J2', false]]);
   assert.deepEqual(model.ignored.map((j) => [j.key, j.auto]), [
-    ['contoso bank analyst intern new york ny', false],
-    ['state university b s finance', true],
+    ['relecloud software engineering intern san jose ca', false],
+    ['state university b s information systems', true],
   ]);
 });
 
@@ -304,11 +305,11 @@ test('template: Serif (table, paragraphs, italic role in the header)', () => {
 // ---------- normalizeHeader ----------
 
 test('normalizeHeader is stable across spacing, dashes, punctuation, case and dates', () => {
-  const key = 'northwind homes strategy operations analyst denver co';
-  assert.equal(normalizeHeader('Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present'), key);
-  assert.equal(normalizeHeader('Northwind Homes - Strategy &  Operations Analyst · Denver, CO · 2021 - 2026'), key);
-  assert.equal(normalizeHeader('NORTHWIND HOMES – Strategy & Operations Analyst | Denver CO | Jun 2021 – Present'), key);
-  assert.equal(normalizeHeader('Northwind\u200b Homes — Strategy & Operations Analyst · Denver, CO'), key);
+  const key = 'proseware senior product analyst austin tx';
+  assert.equal(normalizeHeader('Proseware — Senior Product Analyst · Austin, TX · 2021 – Present'), key);
+  assert.equal(normalizeHeader('Proseware - Senior  Product Analyst · Austin, TX · 2021 - 2026'), key);
+  assert.equal(normalizeHeader('PROSEWARE – Senior Product Analyst | Austin TX | Jun 2021 – Present'), key);
+  assert.equal(normalizeHeader('Proseware\u200b — Senior Product Analyst · Austin, TX'), key);
 });
 
 // ---------- Phase 2 review fixes: section names ----------
@@ -358,13 +359,13 @@ test('a section-like line ending in a colon between two bullets is a label ("Pro
 test('"●" and other typed bullet glyphs from pasted resumes are bullets, not header lines', () => {
   const model = parse([
     P('Acme Corp — Analyst'), P('2020 – 2022'),
-    P('● Built weekly operating reviews'), P('● Coordinated planning for 12 communities'),
+    P('● Built weekly product health reviews'), P('● Coordinated planning for 12 launches'),
     P('Beta Co — Associate'), P('2018 – 2020'),
     P('➢ Ran the weekly audit'), P('\uF0B7 Reconciled 4 accounts'),
   ]);
   assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp — Analyst · 2020 – 2022', 'Beta Co — Associate · 2018 – 2020']);
   assert.deepEqual(model.jobs[0].bullets.map((b) => [b.marker, b.text]),
-    [['● ', 'Built weekly operating reviews'], ['● ', 'Coordinated planning for 12 communities']]);
+    [['● ', 'Built weekly product health reviews'], ['● ', 'Coordinated planning for 12 launches']]);
   assert.deepEqual(model.jobs[1].bullets.map((b) => b.marker), ['➢ ', '\uF0B7 ']);
 });
 
@@ -380,13 +381,143 @@ test('a blank line ends the header above a date, so short bullets of the job bef
 
 test('the name and an unrecognised heading above the first job are not part of its header', () => {
   const model = parse([
-    P('JORDAN LEE'), P('Denver, CO'), P(''), P('Professional Background'), P(''),
-    P('Northwind Homes — Analyst'), P('2021 – Present'), LI('Built weekly reviews'),
+    P('JORDAN LEE'), P('Austin, TX'), P(''), P('Professional Background'), P(''),
+    P('Proseware — Analyst'), P('2021 – Present'), LI('Built weekly reviews'),
   ]);
-  assert.deepEqual(model.jobs.map((j) => j.header), ['Northwind Homes — Analyst · 2021 – Present']);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Proseware — Analyst · 2021 – Present']);
 });
 
 test('at most three lines above the date count as header', () => {
-  const model = parse([P('Line A'), P('Northwind Homes'), P('Strategy Analyst'), P('Denver, CO'), P('2021 – Present'), LI('Built reviews')]);
-  assert.equal(model.jobs[0].header, 'Northwind Homes · Strategy Analyst · Denver, CO · 2021 – Present');
+  const model = parse([P('Line A'), P('Proseware'), P('Strategy Analyst'), P('Austin, TX'), P('2021 – Present'), LI('Built reviews')]);
+  assert.equal(model.jobs[0].header, 'Proseware · Strategy Analyst · Austin, TX · 2021 – Present');
+});
+
+// ---------- Carried-over fixes (post-beta): lines between jobs, Heading 2 companies ----------
+
+test('a "Tools:" line right under the last bullet stays with the job above, with no blank line before the next job', () => {
+  const model = parse([
+    P('Acme Corp'), P('Analyst · 2020 – 2022'), LI('Built pricing models'), P('Tools: Excel, SQL'),
+    P('Beta Co'), P('Associate · 2018 – 2020'), LI('Ran the audit'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
+  assert.deepEqual(model.jobs[0].extraLines, [3]);
+  assert.deepEqual(model.jobs[1].extraLines, []);
+});
+
+test('a plain line right under the last bullet, above a bold company line, stays with the job above', () => {
+  const model = parse([
+    P('Acme Corp', { bold: 'all' }), P('Analyst · 2020 – 2022'), LI('Built pricing models'),
+    P('Excel and SQL every day', { bold: 'none' }),
+    P('Beta Co', { bold: 'all' }), P('Associate · 2018 – 2020'), LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Beta Co · Associate · 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, [3]);
+});
+
+test('a bold title line above the company is still part of the next header', () => {
+  const model = parse([
+    P('Acme Corp'), P('2020 – 2022'), LI('Built pricing models'),
+    P('Associate', { bold: 'all' }), P('Beta Co', { bold: 'all' }), P('2018 – 2020'), LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Associate · Beta Co · 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, []);
+});
+
+test('company names in Heading 2 above a title line do not become sections when sections are bold Normal text', () => {
+  const model = parse([
+    P('EXPERIENCE'),
+    H('HEADING2', 'Acme Corp'), P('Senior Analyst'), P('2020 – 2022'), LI('Built pricing models'),
+    H('HEADING2', 'Beta Co'), P('Associate'), P('2018 – 2020'), LI('Ran the audit'),
+    P('SKILLS'), P('Excel, SQL'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Senior Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
+});
+
+// Final review, item 4, and the Swiss template on Google: contact details stay out of BACKGROUND.
+test('a name styled like the section headings is not sent, nor the address, phone and links under it', () => {
+  const model = parse([
+    H('HEADING1', 'Jordan Lee'), P('123 Main Street'), P('Austin, TX 78701'), P('linkedin.com/in/jordanlee'), P('+44 20 7946 0958'),
+    H('HEADING1', 'Experience'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+    H('HEADING1', 'Skills'), P('SQL, Python, ASP.NET, Node.js'),
+  ]);
+  assert.deepEqual(model.background, [{ heading: 'Skills', lines: ['SQL, Python, ASP.NET, Node.js'] }]);
+});
+
+test('a name split over two lines at the top still matches its heading further down (Swiss template)', () => {
+  const model = parse([
+    P('Your\rName', { heading: 'TITLE' }), P('Creative Director'),
+    H('HEADING1', 'Your Name'), P('123 Your Street'), P('Your City, ST 12345'),
+    H('HEADING1', 'Experience'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+    H('HEADING1', 'Awards'), P('Analyst of the Year'),
+  ]);
+  assert.deepEqual(model.background.map((sec) => sec.heading), ['Awards']);
+});
+
+test('a Contact section is not sent, and phone numbers, bare links and handles are left out of other sections', () => {
+  const model = parse([
+    H('HEADING1', 'Contact'), P('Reach me any time'),
+    H('HEADING1', 'Summary'),
+    P('Call 5125550100'), P('github.com/jordan'), P('jordanlee.dev'), P('+91 98765 43210'), P('+33 6 12 34 56 78'),
+    P('512–555–0199'), P('Or 555-0199'), P('@jordanlee on most sites'), P('Product analyst since 2014; led 3 launches in 2021 and 12 in 2022'),
+    H('HEADING1', 'Experience'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+  ]);
+  assert.deepEqual(model.background, [{ heading: 'Summary', lines: ['Product analyst since 2014; led 3 launches in 2021 and 12 in 2022'] }]);
+});
+
+// Final review, items 1 and 2.
+test('a plain company line right above a bold title-and-date line stays in the next header', () => {
+  const model = parse([
+    P('Acme Corp', { bold: 'none' }), P('Analyst, 2020 – 2022', { bold: 'all' }), LI('Built pricing models'),
+    P('Fabrikam, Seattle WA', { bold: 'none' }), P('Data Analyst, 2018 – 2020', { bold: 'all' }), LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Fabrikam, Seattle WA · Data Analyst, 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, []);
+});
+
+test('after a "Tools:" line moves up, a plain company line above the bold date line stays in the next header', () => {
+  const model = parse([
+    P('Acme Corp', { bold: 'none' }), P('Analyst, 2020 – 2022', { bold: 'all' }), LI('Built pricing models'),
+    P('Tools: Excel, SQL', { bold: 'none' }), P('Fabrikam, Seattle WA', { bold: 'none' }), P('Data Analyst, 2018 – 2020', { bold: 'all' }),
+    LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Fabrikam, Seattle WA · Data Analyst, 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, [3]);
+});
+
+test('lines in the next table cell are not taken as lines under the last bullet', () => {
+  const lines = [
+    P('Acme Corp'), P('Analyst · 2020 – 2022'), LI('Built pricing models'), P('Austin, TX'), P('Python, SQL'),
+  ].map((l, k) => Object.assign(l, { container: k < 3 ? 'c0' : 'c1' }));
+  const model = parse(lines);
+  assert.deepEqual(model.jobs[0].extraLines, []);
+  assert.equal(model.jobs[0].removable, true);
+});
+
+// ---------- Issue 7: background for the AI ----------
+
+test('fictional resume: Summary, Education and Skills are background; the name and contact lines are not', () => {
+  const model = parse(fictional());
+  assert.deepEqual(model.background, [
+    { heading: 'SUMMARY', lines: [fictional()[4].text] },
+    { heading: 'EDUCATION', lines: ['State University — B.S. Information Systems', '2014 – 2018', "- Dean's List, 6 semesters"] },
+    { heading: 'SKILLS', lines: ['SQL, Python, Looker, A/B testing, Amplitude'] },
+  ]);
+});
+
+test('background leaves out lines with an email, a phone number or a link', () => {
+  const model = parse([
+    P('SUMMARY'), P('Analyst who builds models.'), P('Reach me at jo@example.com'), P('Call (555) 010-0199'),
+    P('Portfolio: https://example.com/jo'), P('www.example.com'),
+    P('EXPERIENCE'), P('Acme Corp — Analyst — 2020–2022'), LI('Built pricing models'),
+  ]);
+  assert.deepEqual(model.background, [{ heading: 'SUMMARY', lines: ['Analyst who builds models.'] }]);
+});
+
+test('background leaves out an entry the user marked Not a job, and a Title-styled name', () => {
+  const model = parse([
+    H('TITLE', 'Jordan Lee'), P('Austin, TX'),
+    P('EXPERIENCE'), P('Acme Corp — Analyst — 2020–2022'), LI('Built pricing models'),
+    P('Side Project — Builder — 2019–2020'), LI('Built a game'),
+  ], { ignored: ['side project builder'] });
+  assert.deepEqual(model.background, []);
 });

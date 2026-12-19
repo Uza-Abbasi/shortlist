@@ -1,27 +1,27 @@
 {"jobs":[],
  "bullets":[
-  {"id":"J1.B1","action":"keep","reason":"Shows regular reporting to leadership; useful but not pricing-specific."},
-  {"id":"J1.B2","action":"keep","reason":"Cross-department work across communities matches the partnering requirement."},
-  {"id":"J1.B3","action":"remove","reason":"Supporting role in a scheduling rollout; unrelated to pricing."},
-  {"id":"J1.B4","action":"keep","reason":"Homebuyer research for product design supports product decisions."},
-  {"id":"J1.B5","action":"keep","reason":"Financial model used by executives fits the real estate finance work."},
-  {"id":"J1.B6","action":"keep","reason":"Cost models and savings across floor plans tie to margin decisions."},
-  {"id":"J1.B7","action":"keep","reason":"Core match: pricing and sales pace models used to set base prices."},
-  {"id":"J1.B8","action":"keep","reason":"Directly matches the reporting automation, Excel and Power BI requirements."},
+  {"id":"J1.B1","action":"keep","reason":"Shows ongoing metric reviews for leadership, close to the posting's metrics duties."},
+  {"id":"J1.B2","action":"keep","reason":"Cross-team launch planning matches partnering on roadmap decisions."},
+  {"id":"J1.B3","action":"remove","reason":"Vague supporting role with no result; weak link to posting."},
+  {"id":"J1.B4","action":"keep","reason":"Large-scale user research supports the posting's user behavior analysis."},
+  {"id":"J1.B5","action":"remove","reason":"Acquisition finance work is least related to product analytics."},
+  {"id":"J1.B6","action":"keep","reason":"Strong quantified impact, though cost work is less central here."},
+  {"id":"J1.B7","action":"keep","reason":"Usage and pricing modeling shows product and strategy analytics."},
+  {"id":"J1.B8","action":"keep","reason":"Directly matches automating recurring reports; already uses SQL and Looker."},
   {"id":"J1.B9","action":"keep","reason":"Only bullet showing leadership, which the posting asks for."},
-  {"id":"J2.B1","action":"keep","reason":"Forecasting for a large product line shows FP&A experience."},
-  {"id":"J2.B2","action":"keep","reason":"Cross-functional partnering with a clear, quantified result."},
-  {"id":"J2.B3","action":"keep","reason":"Dashboard experience supports the reporting and dashboard requirement."},
-  {"id":"J2.B4","action":"keep","reason":"Budget process shows FP&A breadth; less relevant to pricing."},
-  {"id":"J3.B1","action":"keep","reason":"Competitor pricing research matches the posting's competitor analysis duty."},
-  {"id":"J3.B2","action":"remove","reason":"Administrative task with no relevance to a senior pricing role."}
+  {"id":"J2.B1","action":"keep","reason":"Subscription forecasting shows analytical depth at scale."},
+  {"id":"J2.B2","action":"keep","reason":"Shows partnering with engineering, a listed responsibility."},
+  {"id":"J2.B3","action":"keep","reason":"Self-serve dashboards for product teams match the dashboard duties."},
+  {"id":"J2.B4","action":"keep","reason":"Planning across 14 engineering teams shows cross-functional collaboration."},
+  {"id":"J3.B1","action":"keep","reason":"Only evidence of competitor product analysis, which the posting lists."},
+  {"id":"J3.B2","action":"remove","reason":"Administrative task with no relevance to the role."}
  ],
  "add":[],
  "gaps":[
-  {"requirement":"SQL experience","reason":"Required by posting; resume shows only Excel and Power BI."},
-  {"requirement":"Leading a team or mentoring junior analysts","reason":"No team management or mentoring shown."},
-  {"requirement":"Setting lot premiums","reason":"Resume covers base prices only, not lot premiums."},
-  {"requirement":"Homebuilding competitor pricing and local market analysis","reason":"Only competitor work shown is bank deposit pricing."},
-  {"requirement":"Bachelor's degree in finance, economics or related field","reason":"Resume has no education section."}
+  {"requirement":"dbt experience","reason":"Required by the posting; absent from skills and bullets."},
+  {"requirement":"Leading a team or mentoring junior analysts","reason":"One led initiative, but no people leadership or mentoring shown."},
+  {"requirement":"Designing A/B tests and presenting to product leadership","reason":"A/B testing appears only in skills; no bullet shows it."},
+  {"requirement":"Advanced Python","reason":"Listed in skills but never shown in any bullet."},
+  {"requirement":"Partnering with design and marketing","reason":"Bullets show collaboration with engineering only."}
  ],
- "cut_first":["J3","J2.B4","J1.B1","J1.B4","J2.B3","J1.B2"]}
+ "cut_first":["J1.B6","J2.B1","J2.B4","J3","J1.B7","J1.B2"]}

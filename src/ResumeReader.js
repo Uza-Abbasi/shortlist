@@ -26,6 +26,7 @@ function readContainer_(container, path, out) {
         heading: String(p.getHeading()),
         container: path,
         inlineFormatting: hasInlineFormatting_(p.editAsText()),
+        bold: boldOf_(p.editAsText()),
       });
       out.elements.push(p);
     } else if (type === types.TABLE) {
@@ -48,4 +49,21 @@ function hasInlineFormatting_(text) {
   const look = (i) => [!!text.isBold(i), !!text.isItalic(i), !!text.isUnderline(i), !!text.getLinkUrl(i)].join();
   const first = look(starts[0]);
   return starts.some((i) => look(i) !== first);
+}
+
+// Whether 'all', 'none' or 'some' of the letters and digits are bold, so the
+// parser can tell a bold company line from a plain line above it.
+function boldOf_(text) {
+  const raw = text.getText();
+  const starts = text.getTextAttributeIndices();
+  let any = false;
+  let all = true;
+  starts.forEach((s, k) => {
+    const end = k + 1 < starts.length ? starts[k + 1] : raw.length;
+    if (!/[\p{L}\p{N}]/u.test(raw.slice(s, end))) return;
+    if (text.isBold(s)) any = true;
+    else all = false;
+  });
+  if (!any) return 'none';
+  return all ? 'all' : 'some';
 }

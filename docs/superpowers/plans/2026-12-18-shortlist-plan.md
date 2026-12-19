@@ -232,24 +232,15 @@ The user asked for a beta on GitHub sooner rather than later. The beta is the **
 
 ## Phase 3 — Google parts and screens
 
-**Carried over from the Phase 2 review** (known limits, not yet fixed):
-- Two unstyled lines with no blank line between jobs (e.g. "Tools: Excel, SQL" right above the next company line) still join the next job's header. A whole-paragraph `bold` flag from the T3.2 reader would let the parser tell them apart.
-- With company names in Heading 2 and sections in bold Normal text, Heading 2 can become the section style.
-- A missing or unknown level counts as level 2; the level-1 prompt still invites whole jobs in `cut_first` (the checker drops them).
-- Rewrite text isn't cleaned of markdown (`**bold**`), and a leading "[J1.B4]" echoed by the AI isn't stripped. (Line breaks are collapsed since the beta review.)
-- Warning wording: a non-removable job is called "set to always keep"; a null entry gives a blank ID.
-- `suggestBaseName` makes "CPA" into "Cpa" and "Résumé" into "Résumé Resume".
-- Curly quotes inside text break a reply whose quotes were all smartened (it then gets the fix-up message); a reply with 20,000 stray "{" takes about a second to scan.
+**Carried over from the Phase 2 and beta reviews:** all fixed on the `post-beta` branch (2026-12-18/19). The Tailor dialog at 125% zoom was checked by the user on 2026-12-19: every button can be reached. The 20,000-stray-"{" scan time (about 0.5 s) stays a known minor.
 
-**Carried over from the beta review** (minors, not yet fixed):
-- Raw Google errors reach the user when the resume is deleted or unshared during review (`getFileById`), when "Tailored resumes" can't be created next to a resume in someone else's folder (fall back to My Drive), and when trashing the partial copy itself fails (wrap the cleanup in its own try so the first error shows).
-- Remove suggestions have Remove / Keep but no Edit (T3.5 asks for Edit on every card).
-- Check the 1040×800 Tailor dialog on a 1366×768 laptop or at 125% zoom: the fixed footer with Generate must stay reachable.
-- A custom output folder isn't checked for write access (a view-only folder fails at Generate with a raw error), and a file ID pasted as the folder link may not be caught.
-- Changing the resume: Scan-then-Save carries saved per-job choices over by header; Save without Scan drops them. Pick one.
-- A marker the user types at the start of an edit ("• Led…") is doubled in the Doc; strip it in `planEdits` as the checker does.
-- Tests: `removeParagraph_` in the body and for a line that isn't its container's last; `alertBox` messages stack.
-- Defence in depth: pass `level` to `generateTailored` so `planEdits` ignores job removals at level 1.
+**Post-beta branch (2026-12-19), done:** Gemini mode (T3.4), gap notes with Update suggestions and Adds, the permission re-check (T3.0), Summary/Education/Skills as background (issue 7), a software/tech example resume with re-captured replies, and a final whole-branch review with one fix pass.
+
+**Still open after the post-beta branch:**
+- Gemini: new AI Studio keys ("AQ.") get 401 `ACCESS_TOKEN_TYPE_UNSUPPORTED` from Google (a known Google-side problem), so the live request and the Fast-vs-Thorough comparison for `docs/risk-checks.md` wait for a working key.
+- Checked by the user on 2026-12-19: after access was removed and only some permissions were granted, Shortlist asked for the missing one again.
+- Review minors, deferred: an Add for a job with no bullets is accepted then dropped; a stale carry flag can reach edit-by-hand; paste-mode Update clears the reply with no "Back to review"; any copy failure into a chosen folder is blamed on the folder; the Settings message after Replace key + Save with nothing pasted; a fetch timeout reads as a network error; no writer test with a rewrite, an add and a last-bullet removal on one job; after a failed Gemini Update, Copy prompt instead leaves the old reply in the box; an edited Add is lost if the AI rewords that Add.
+- Later, low priority (the user's call, 2026-12-19): a way to stop education entries that Shortlist sets aside as Not a job from going to the AI as background. Sending them stays the default.
 - The edit-by-hand review shows a "KEEP" chip on every card, and a removed keep-bullet shows "KEEP" next to "Will be removed".
 
 ### T3.0 Permission check (`Main.js`)

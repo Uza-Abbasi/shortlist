@@ -7,7 +7,7 @@
 const DEFAULT_FOLDER_NAME = 'Tailored resumes';
 
 function writeTailored_(settings, input) {
-  const original = DriveApp.getFileById(settings.resumeId);
+  const original = resumeFile_(settings.resumeId);
   const folder = outputFolder_(settings, original);
   const f = settings.fileName;
   const name = dedupeName(buildFileName({
@@ -20,7 +20,12 @@ function writeTailored_(settings, input) {
     date: dateFromParts_(input.today),
   }), existingNames_(folder));
 
-  const copy = original.makeCopy(name, folder);
+  let copy;
+  try {
+    copy = original.makeCopy(name, folder);
+  } catch (e) {
+    throw settings.folderId ? new Error(MESSAGES.folderWrite) : e;
+  }
   let pdf = null;
   try {
     const doc = DocumentApp.openById(copy.getId());
@@ -29,17 +34,33 @@ function writeTailored_(settings, input) {
     if (!sameResume(input.model, copyModel)) {
       throw new Error('Your resume changed while you were reviewing. Nothing was created. Start Tailor resume again to use the new version.');
     }
-    const plan = planEdits(copyModel, input.decisions);
+    const plan = planEdits(copyModel, input.decisions, input.level);
     plan.rewrites.forEach((r) => replaceText_(read.elements[r.i], r.text, r.marker));
+    // Adds go after rewrites, so a rewritten last bullet's look is the one
+    // copied. A job's adds follow each other in the order they were approved.
+    const lastAdded = {};
+    plan.adds.forEach((a) => {
+      lastAdded[a.job] = addBulletAfter_(lastAdded[a.job] || read.elements[a.after], a.text, a.marker);
+    });
     plan.removals.forEach((i) => removeParagraph_(read.elements[i]));
     doc.saveAndClose();
 
     pdf = folder.createFile(copy.getAs(MimeType.PDF)).setName(name + '.pdf');
     return { name, docUrl: copy.getUrl(), pdfUrl: pdf.getUrl(), folderUrl: folder.getUrl(), folderName: folder.getName() };
   } catch (e) {
-    copy.setTrashed(true);
-    if (pdf) pdf.setTrashed(true);
+    // Clean up what was made, but show the first error even if that fails.
+    try { copy.setTrashed(true); } catch (ignored) { /* the first error matters more */ }
+    try { if (pdf) pdf.setTrashed(true); } catch (ignored) { /* the first error matters more */ }
     throw e;
+  }
+}
+
+// The resume as a Drive file, with Shortlist's message if it was deleted or unshared.
+function resumeFile_(id) {
+  try {
+    return DriveApp.getFileById(id);
+  } catch (e) {
+    throw new Error(MESSAGES.resume);
   }
 }
 
@@ -49,12 +70,24 @@ function outputFolder_(settings, original) {
   if (settings.folderId) return openFolder_(settings.folderId);
   const parents = original.getParents();
   const parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+  const here = defaultFolderIn_(parent);
+  if (here) return here;
+  try {
+    return parent.createFolder(DEFAULT_FOLDER_NAME);
+  } catch (e) {
+    // The resume sits in someone else's folder that this account can't add to.
+    const root = DriveApp.getRootFolder();
+    return defaultFolderIn_(root) || root.createFolder(DEFAULT_FOLDER_NAME);
+  }
+}
+
+function defaultFolderIn_(parent) {
   const found = parent.getFoldersByName(DEFAULT_FOLDER_NAME);
   while (found.hasNext()) {
     const f = found.next();
     if (!f.isTrashed()) return f;
   }
-  return parent.createFolder(DEFAULT_FOLDER_NAME);
+  return null;
 }
 
 // Doc and PDF names together, so the pair always gets the same name.
@@ -86,6 +119,19 @@ function replaceText_(paragraph, newText, marker) {
   const tailTo = raw.length - 1 + newText.length;
   if (tailTo >= tailFrom) text.deleteText(tailFrom, tailTo);
   if (at > start) text.deleteText(start, at - 1);
+}
+
+// Design §9: a copy of the job's last bullet goes right after it, so a list
+// item keeps its list, glyph and indent and a paragraph keeps its style. Then
+// its text is replaced the way a rewrite is.
+function addBulletAfter_(element, text, marker) {
+  const parent = element.getParent();
+  const at = parent.getChildIndex(element) + 1;
+  const copy = element.copy();
+  const added = element.getType() === DocumentApp.ElementType.LIST_ITEM
+    ? parent.insertListItem(at, copy) : parent.insertParagraph(at, copy);
+  replaceText_(added, text, marker);
+  return added;
 }
 
 // Google Docs can't delete the last paragraph of the body or a table cell, so

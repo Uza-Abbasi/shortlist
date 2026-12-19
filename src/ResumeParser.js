@@ -151,6 +151,14 @@ function parseResume(lines, prefs) {
       if (info[k].empty || claimed[k] || !info[k].headerLike) break;
       before.unshift(k);
     }
+    // Lines right under the job above's last bullet stay with that job when
+    // they look like "Tools: Excel, SQL", or are plain above a bold line.
+    const underBullet = before.length > 0 && before[0] > 0 && info[before[0] - 1].list;
+    // The bold line must be a header line, not the date line itself, so a
+    // plain company line above a bold "Title, 2018 – 2021" line stays.
+    while (underBullet && before.length && trailsJobAbove_(info[before[0]], before.length > 1 ? info[before[1]] : null)) {
+      before.shift();
+    }
 
     let stop = a + 1;
     while (stop < n && !info[stop].section && !info[stop].anchor) stop++;
@@ -182,6 +190,7 @@ function parseResume(lines, prefs) {
   // 2. Bodies run from the header to the next claimed line or section.
   const jobs = [];
   const ignored = [];
+  const taken = new Array(n).fill(false); // lines of jobs, and of entries the user marked Not a job
   drafts.forEach((d) => {
     const last = d.headerLines[d.headerLines.length - 1];
     const body = [];
@@ -191,8 +200,14 @@ function parseResume(lines, prefs) {
 
     const bullets = [];
     const labels = [];
+    const extra = [];
     if (d.isListJob) {
       const lastList = body.filter((k) => info[k].list).pop();
+      // Lines right under the last bullet go with the job if it's removed.
+      for (let k = lastList + 1; k < n && !info[k].empty && !info[k].list && !info[k].section && !claimed[k] &&
+        info[k].container === info[lastList].container; k++) {
+        extra.push(k);
+      }
       let label = null;
       body.filter((k) => k <= lastList).forEach((k) => {
         if (info[k].list) {
@@ -212,18 +227,21 @@ function parseResume(lines, prefs) {
 
     const header = d.headerLines.map((k) => info[k].text).join(' · ');
     const key = normalizeHeader(header);
+    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k), extra);
     if (ignoredKeys.includes(key)) {
       ignored.push({ header, key, auto: false });
+      own.forEach((k) => { taken[k] = true; });
       return;
     }
-    // Under Education and similar sections, only a saved "this is a job" keeps it.
+    // Under Education and similar sections, only a saved "this is a job" keeps
+    // it. Otherwise it stays in the background text.
     const underNotAJob = isNotAJobSection_(d.section);
     if (underNotAJob && !included.includes(key)) {
       ignored.push({ header, key, auto: true });
       return;
     }
 
-    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k));
+    own.forEach((k) => { taken[k] = true; });
     const containers = new Set(own.map((k) => info[k].container));
     const lastLine = Math.max.apply(null, own);
     const next = info[lastLine + 1];
@@ -236,12 +254,16 @@ function parseResume(lines, prefs) {
       headerLines: d.headerLines.map((k) => info[k].i),
       labels,
       bullets,
+      extraLines: extra.map((k) => info[k].i),
+      // Shown to the AI under the job (no contact lines), so "Tools: dbt" isn't called a gap.
+      extras: extra.map((k) => info[k].text).filter((t) => !isPrivateLine_(t)),
       trailingBlank: next && next.blank && next.container === info[lastLine].container ? next.i : null,
     });
   });
 
   // 3. Positional IDs, assigned on every scan.
   return {
+    background: backgroundSections_(info, taken),
     jobs: jobs.map((job, j) => {
       const id = 'J' + (j + 1);
       const bullets = job.bullets.map((b, m) => ({
@@ -255,6 +277,48 @@ function parseResume(lines, prefs) {
     }),
     ignored,
   };
+}
+
+// The rest of the resume (Summary, Education, Skills…), by section, for the
+// AI to read but not change (Phase 2 review issue 7). Left out: lines before
+// the first section (the name and contact details), lines in a Title-styled
+// section, lines with an email, phone number or link, and lines of jobs or of
+// entries the user marked Not a job.
+// Contact details never go to the AI: emails, phone numbers (9+ digits, or
+// 555-0199), links and bare domains, @handles, street addresses and "ST 12345".
+const PRIVATE_LINE_RE = new RegExp([
+  '[^\\s@]+@[^\\s@]+\\.[^\\s@]+',
+  '(?:\\+?\\d[\\s().\\-–]*){9,}',
+  '\\b\\d{3}[.\\-–]\\d{4}\\b',
+  'https?:\\/\\/', '\\bwww\\.',
+  '\\b[\\w-]+\\.(?:com|org|io|dev|me|co|ai|app)\\b',
+  '[\\w-]+\\.[a-z]{2,}\\/\\S',
+  '(?:^|\\s)@\\w{2,}',
+].join('|'), 'i');
+// Case matters here, so "to 10000" isn't taken for "TX 78701".
+const PRIVATE_ADDRESS_RE = /\b\d+\s+(?:[\w.']+\s+){0,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Way|Court|Ct|Place|Pl)\b|\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/;
+const CONTACT_HEADING_RE = /\b(?:contact|personal\s+(?:details|information|info))\b/i;
+function isPrivateLine_(text) { return PRIVATE_LINE_RE.test(text) || PRIVATE_ADDRESS_RE.test(text); }
+function squash_(text) { return String(text).replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+function backgroundSections_(info, taken) {
+  // The name (the first line) can be styled like a section heading, with the
+  // address under it; so can a Contact section in a sidebar. Neither is sent.
+  const first = info.find((x) => !x.empty);
+  const name = first && !isSectionName_(first.text) ? squash_(first.text) : null;
+  const sections = [];
+  let current = null;
+  info.forEach((x, k) => {
+    if (x.section) {
+      const skip = x.titleLike || squash_(x.text) === name || CONTACT_HEADING_RE.test(x.text);
+      current = skip ? null : { heading: x.text, lines: [] };
+      if (current) sections.push(current);
+      return;
+    }
+    if (!current || x.empty || taken[k] || isPrivateLine_(x.text)) return;
+    current.lines.push((x.list ? '- ' : '') + x.text);
+  });
+  return sections.filter((sec) => sec.lines.length);
 }
 
 function makeBullet_(line, marker) {
@@ -291,17 +355,21 @@ function classifyLines_(lines) {
       blank: text === '',
       container: l.container,
       inlineFormatting: l.inlineFormatting,
+      bold: l.bold || null,
       anchor: !list && !empty && !marker && !titleLike && !!findDateRange(text) &&
         (heading !== 'NORMAL' || wordCount_(text) <= 12),
     };
   });
 
   // Section style: the shallowest heading level used on two or more lines,
-  // not counting date lines or lines right next to one (job headers).
+  // not counting date lines or lines in a job header: right next to one, or
+  // just above one (a company line above a title line), unless it names a
+  // section.
   const counts = {};
   info.forEach((x, k) => {
     if (!x.level || x.empty || x.list || findDateRange(x.text)) return;
     if (nextToAnchor_(info, k)) return;
+    if (!isSectionName_(x.text) && aboveAnchor_(info, k)) return;
     counts[x.level] = (counts[x.level] || 0) + 1;
   });
   const sectionLevel = Object.keys(counts).filter((lv) => counts[lv] >= 2).sort()[0] || null;
@@ -326,6 +394,23 @@ function isListLabel_(info, k) {
   for (let j = k - 1; j >= 0; j--) if (!info[j].empty) { before = info[j].list; break; }
   for (let j = k + 1; j < info.length; j++) if (!info[j].empty) { after = info[j].list; break; }
   return before && after;
+}
+
+// A line in the header of the job below: "Tools: Excel, SQL", or a plain line
+// above a bold one (the next company line).
+function trailsJobAbove_(line, below) {
+  if (/^[^:]{1,30}:\s+\S/.test(line.text)) return true;
+  return !!below && !line.styled && !below.styled && line.bold === 'none' && below.bold === 'all';
+}
+
+// A date line comes within the next few lines, with no blank line or bullet
+// between.
+function aboveAnchor_(info, k) {
+  for (let j = k + 1; j < info.length && j <= k + MAX_HEADER_BEFORE; j++) {
+    if (info[j].empty || info[j].list) return false;
+    if (info[j].anchor) return true;
+  }
+  return false;
 }
 
 function nextToAnchor_(info, k) {

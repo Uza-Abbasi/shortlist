@@ -26,6 +26,8 @@
     .kind.remove { background: var(--bad-soft); color: var(--bad); }
     .kind.keep { background: var(--soft); color: var(--muted); }
     .kind.edit { background: var(--good-soft); color: var(--good); }
+    .kind.add { background: var(--good-soft); color: var(--good); }
+    .gapnote { width: 100%; margin: 4px 0 8px; }
     .reason { color: var(--muted); font-size: 12.5px; }
     .text { margin-top: 4px; }
     del { color: var(--muted); }
@@ -86,6 +88,8 @@
 
   <!-- 2. Ask your AI -->
   <div id="stepAsk" class="hidden">
+    <div id="askNotes" class="box notice hidden"><b>This prompt includes your gap notes.</b>
+      Paste it into the same chat or a new one, then paste the new reply below. Your own edits stay, and so do choices on suggestions that come back the same.</div>
     <h2>1. Copy the prompt</h2>
     <p class="hint">It holds the job description, the jobs and bullets from your resume, and Shortlist's rules (no made-up facts, no inflated roles).</p>
     <textarea id="prompt" rows="4" readonly></textarea>
@@ -135,6 +139,7 @@
   <div id="footJob" class="footer hidden">
     <button id="manualBtn">Skip the AI and edit by hand</button>
     <span class="grow"></span>
+    <button id="copyInstead" class="hidden">Copy prompt instead</button>
     <button class="primary" id="toAsk">Next: get suggestions</button>
   </div>
   <div id="footAsk" class="footer hidden">
@@ -164,9 +169,15 @@
     'formatting': ['Formatting note', 'part of your original was bold, italic or a link. The new text takes the look of most of the original, without links, so add any emphasis back in the Doc.'],
     'skipped': ['Note', 'the AI skipped this bullet, so it stays as it is.'],
   };
+  const ADD_FLAGS = { 'new-number': ['Check: new number', "a number here isn't in your note or this job's bullets. Make sure it's true."] };
 
   // Everything about this application.
-  const S = { data: null, model: null, level: 2, manual: false, result: null, marks: {}, jobs: {}, bullets: {}, reviewKey: null };
+  const S = { data: null, model: null, level: 2, manual: false, result: null, marks: {}, jobs: {}, bullets: {}, adds: [],
+    notes: {}, noteOpen: {}, addSeq: 0, carry: false, reviewKey: null };
+  // The gap notes that have text, for the prompt and the check.
+  function notesList() {
+    return Object.keys(S.notes).filter((r) => S.notes[r].trim()).map((r) => ({ requirement: r, note: S.notes[r].trim() }));
+  }
 
   // ---- Helpers --------------------------------------------------------------
   function el(tag, props, kids) {
@@ -193,16 +204,21 @@
     document.querySelectorAll('#steps span').forEach((s) => s.classList.toggle('on', s.dataset.step === step));
     window.scrollTo(0, 0);
   }
-  function run(name, args, onOk, busyText) {
+  function run(name, args, onOk, busyText, onFail) {
     if (busyText) busy(busyText);
     const runner = google.script.run
       .withSuccessHandler((r) => { busy(''); onOk(r); })
-      .withFailureHandler((e) => { busy(''); alertBox(cleanError(e)); });
+      .withFailureHandler((e) => { busy(''); (onFail || alertBox)(cleanError(e)); });
     runner[name](...args);
   }
-  function alertBox(message) {
-    const box = el('div', { class: 'box error', style: 'position:fixed;left:16px;right:16px;bottom:64px;z-index:5' }, [
-      el('span', { text: message + ' ' }), el('button', { class: 'small', text: 'OK', onclick: () => box.remove() })]);
+  // One message at a time: a new one replaces the one before.
+  function alertBox(message, extra) {
+    const old = $('alertBox');
+    if (old) old.remove();
+    const box = el('div', { id: 'alertBox', class: 'box error', style: 'position:fixed;left:16px;right:16px;bottom:64px;z-index:5' }, [
+      el('span', { text: message + ' ' }),
+      extra ? el('button', { class: 'small', text: extra.label, onclick: () => { box.remove(); extra.onclick(); } }) : null,
+      el('button', { class: 'small', text: 'OK', onclick: () => box.remove() })]);
     document.body.append(box);
   }
   // Selects the text and copies it (risk check S1: the clipboard API is blocked in dialogs).
@@ -223,10 +239,18 @@
         busy('');
         if (data.needsSetup) { $('setupMessage').textContent = data.message; show('needsSetup'); return; }
         S.data = data;
+        S.gemini = data.aiMode === 'gemini' && data.hasGeminiKey;
+        $('toAsk').textContent = S.gemini ? 'Get suggestions from Gemini' : 'Next: get suggestions';
+        $('copyInstead').classList.toggle('hidden', !S.gemini);
         S.model = data.model;
         const bullets = data.model.jobs.reduce((n, j) => n + j.bullets.length, 0);
         $('resumeName').textContent = data.resumeName;
-        $('resumeCounts').textContent = plural(data.model.jobs.length, 'job') + ', ' + plural(bullets, 'bullet');
+        // The other sections go to the AI too, for context, so say which.
+        const names = (data.model.background || []).map((sec) => sec.heading.replace(/:\s*$/, ''))
+          .map((h) => (h === h.toUpperCase() ? h.charAt(0) + h.slice(1).toLowerCase() : h));
+        const context = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+        $('resumeCounts').textContent = plural(data.model.jobs.length, 'job') + ', ' + plural(bullets, 'bullet') +
+          (context ? ', plus ' + context + ' for context' : '');
         $('companyLabel').textContent = data.fileName.includeCompany ? 'Company (used in the file name)' : 'Company (optional)';
         $('roleLabel').textContent = data.fileName.includeRole ? 'Job title (used in the file name)' : 'Job title (optional)';
         if (!document.querySelector('input[name=level]:checked')) {
@@ -257,13 +281,53 @@
   $('toAsk').addEventListener('click', () => {
     if (!checkJob(true)) return;
     S.manual = false;
+    if (S.gemini) askGemini(notesList()); else askFor(notesList());
+  });
+  $('copyInstead').addEventListener('click', () => {
+    if (!checkJob(true)) return;
+    S.manual = false;
+    askFor(notesList());
+  });
+
+  // Gemini mode: one click from the job (or Update suggestions) to the review.
+  // The same job, level and notes go straight back to the same review.
+  function askGemini(notes) {
+    const input = { model: S.model, jobDescription: $('jd').value.trim(), company: $('company').value.trim(),
+      role: $('role').value.trim(), level: S.level, notes };
+    // Company and job title only name the file, so changing them reuses the review.
+    const sig = JSON.stringify([input.jobDescription, input.level, notes]);
+    if (S.geminiSig === sig && S.reviewKey) { S.carry = false; show('stepReview'); return; }
+    if (S.reviewKey && !S.manual) S.carry = true;
+    run('askGeminiFor', [input], (r) => {
+      if (!r.result.ok) {
+        alertBox('Gemini\'s answer wasn\'t in the expected format. Try again, or copy the prompt into a chatbot instead.',
+          { label: 'Copy prompt instead', onclick: () => askFor(notes) });
+        return;
+      }
+      $('reply').value = r.reply;
+      S.result = r.result;
+      S.marks = r.marks;
+      S.reviewKey = reviewKey(r.reply);
+      S.geminiSig = sig;
+      S.viaGemini = true;
+      startReview();
+    }, 'Asking Gemini… this can take up to a minute', (message) => {
+      S.carry = false;
+      if (!$('stepReview').classList.contains('hidden')) alertBox(message, { label: 'Copy prompt instead', onclick: () => { S.carry = true; askFor(notes); } });
+      else { $('jobError').textContent = message; $('jobError').classList.remove('hidden'); }
+    });
+  }
+
+  // Builds the prompt (with the gap notes, if any) and shows the Ask step.
+  function askFor(notes) {
     run('promptFor', [{ model: S.model, jobDescription: $('jd').value.trim(), company: $('company').value.trim(),
-      role: $('role').value.trim(), level: S.level }], (prompt) => {
+      role: $('role').value.trim(), level: S.level, notes }], (prompt) => {
       $('prompt').value = prompt;
       $('copyStatus').textContent = '';
+      $('askNotes').classList.toggle('hidden', !notes.length);
       show('stepAsk');
     }, 'Building the prompt…');
-  });
+  }
 
   // Coming back to the same review (Back, then forward again) keeps every
   // decision; a different reply or level starts a new review.
@@ -272,6 +336,8 @@
   $('manualBtn').addEventListener('click', () => {
     if (!checkJob(false)) return;
     S.manual = true;
+    S.viaGemini = false;
+    S.geminiSig = null;
     const key = reviewKey('');
     if (S.reviewKey === key) { show('stepReview'); return; }
     S.result = null;
@@ -291,7 +357,7 @@
     if (!reply.trim()) { replyProblem("Paste the AI's reply first.", false); return; }
     const key = reviewKey(reply);
     if (S.reviewKey === key) { show('stepReview'); return; }
-    run('checkReplyFor', [{ reply, model: S.model, level: S.level }], (r) => {
+    run('checkReplyFor', [{ reply, model: S.model, level: S.level, notes: notesList() }], (r) => {
       if (!r.result.ok) {
         replyProblem(r.result.reason === 'empty' ? "Paste the AI's reply first." :
           "That reply wasn't in the expected format, or it didn't mention your bullets.", r.result.reason !== 'empty');
@@ -300,6 +366,8 @@
       S.result = r.result;
       S.marks = r.marks;
       S.reviewKey = key;
+      S.geminiSig = null;
+      S.viaGemini = false;
       startReview();
     }, 'Checking the reply…');
   });
@@ -312,17 +380,35 @@
   }
 
   // ---- 3. Review ------------------------------------------------------------
+  // After Update suggestions, the person's own work carries over (their edited
+  // text, a bullet or job they removed by hand); a choice on the AI's
+  // suggestion carries over when the same suggestion comes back (design §3.2).
   function startReview() {
+    const before = S.carry ? { jobs: S.level === 2 ? S.jobs : {}, bullets: S.bullets, adds: S.adds } : { jobs: {}, bullets: {}, adds: [] };
+    S.carry = false;
     S.jobs = {};
     S.bullets = {};
     S.model.jobs.forEach((job) => {
       const js = S.result ? S.result.jobs[job.id] : null;
-      S.jobs[job.id] = { suggested: !!js && js.action === 'remove', reason: js ? js.reason : '', choice: null };
+      const j = { suggested: !!js && js.action === 'remove', reason: js ? js.reason : '', choice: null };
+      const old = before.jobs[job.id];
+      if (old && (old.choice === 'remove' || old.suggested === j.suggested)) j.choice = old.choice;
+      S.jobs[job.id] = j;
       job.bullets.forEach((b) => {
         const s = S.result ? S.result.bullets[b.id] : null;
-        S.bullets[b.id] = { kind: s ? s.action : 'keep', text: s ? s.text : '', reason: s ? s.reason : '',
+        const st = { kind: s ? s.action : 'keep', text: s ? s.text : '', reason: s ? s.reason : '',
           flags: s ? s.flags : [], choice: null, edit: '', editing: false };
+        const prev = before.bullets[b.id];
+        const own = prev && (prev.choice === 'edit' || prev.choice === 'remove');
+        if (prev && (own || (prev.kind === st.kind && prev.text === st.text))) { st.choice = prev.choice; st.edit = prev.edit; }
+        S.bullets[b.id] = st;
       });
+    });
+    S.adds = (S.result ? S.result.adds : []).map((a, k) => {
+      const st = { key: 'add:' + k, job: a.job, text: a.text, reason: a.reason, flags: a.flags, choice: null, edit: '', editing: false, order: null };
+      const prev = before.adds.find((x) => x.job === st.job && x.text === st.text);
+      if (prev) { st.choice = prev.choice; st.edit = prev.edit; st.order = prev.order; }
+      return st;
     });
     renderTop();
     renderCut();
@@ -366,11 +452,45 @@
         el('summary', { text: plural(r.warnings.length, 'note') + ' about the reply (Shortlist ignored the parts that broke its rules)' }),
         el('ul', {}, r.warnings.map((w) => el('li', { text: w })))]));
     }
-    if (r.gaps.length) {
+    // Gaps, each with an "Add a note" button that opens a note box. Notes from an earlier round stay listed and open.
+    const gaps = r.gaps.slice();
+    Object.keys(S.notes).forEach((req) => {
+      if (S.notes[req].trim() && !gaps.some((g) => g.requirement === req)) gaps.push({ requirement: req, reason: '' });
+    });
+    if (gaps.length) {
+      const isOpen = (g) => !!(S.noteOpen[g.requirement] || (S.notes[g.requirement] || '').trim());
+      const update = el('div', { class: 'row' + (gaps.some(isOpen) ? '' : ' hidden') }, [el('button', { class: 'primary', text: 'Update suggestions', onclick: () => {
+        if (!notesList().length) { alertBox('Write a note under at least one gap first.'); return; }
+        S.carry = true;
+        if (S.gemini) { askGemini(notesList()); return; }
+        $('reply').value = '';
+        askFor(notesList());
+      } })]);
       top.append(el('div', { class: 'panel' }, [
         el('h3', { text: 'What the posting asks for that your resume doesn\'t show' }),
-        el('ul', {}, r.gaps.map((g) => el('li', {}, [el('b', { text: g.requirement }), g.reason ? el('span', { text: ' — ' + g.reason }) : null]))),
-        el('p', { class: 'hint', text: 'If you have this experience, you can add it to your resume yourself. Adding notes here for the AI comes after the beta.' })]));
+        el('p', { class: 'hint', text: 'Have this experience? Click Add a note, write what you did (facts only), then click Update suggestions. The AI will suggest new bullets from your notes, and you approve each one.' }),
+        el('ul', {}, gaps.map((g) => {
+          const li = el('li', {}, [el('b', { text: g.requirement }), g.reason ? el('span', { text: ' — ' + g.reason }) : null]);
+          const openBox = (focus) => {
+            const box = el('textarea', { class: 'gapnote', rows: 2, placeholder: 'What you did, where, and any numbers (optional)',
+              oninput: (ev) => { S.notes[g.requirement] = ev.target.value; } });
+            box.value = S.notes[g.requirement] || '';
+            li.append(box);
+            if (focus) box.focus();
+          };
+          if (isOpen(g)) openBox(false);
+          else {
+            const add = el('button', { class: 'small', text: 'Add a note', style: 'margin-left:8px', onclick: () => {
+              S.noteOpen[g.requirement] = true;
+              add.remove();
+              openBox(true);
+              update.classList.remove('hidden');
+            } });
+            li.append(add);
+          }
+          return li;
+        })),
+        update]));
     }
   }
 
@@ -428,7 +548,8 @@
     } else if (removed) {
       section.append(el('div', { class: 'jobnote out' }, [
         el('span', { class: 'grow' }, [el('b', { text: 'This job will be removed' }),
-          el('span', { text: ', with its ' + plural(job.bullets.length, 'bullet') + '.' })]),
+          el('span', { text: ', with its ' + plural(job.bullets.length, 'bullet') +
+            ((job.extraLines || []).length ? ' and ' + plural(job.extraLines.length, 'line') + ' under them' : '') + '.' })]),
         el('button', { class: 'small', text: 'Undo', onclick: () => { j.choice = null; refresh(job); } })]));
       return section;
     } else if (j.suggested && j.choice === 'reject') {
@@ -443,7 +564,70 @@
       if (labelAt[b.id]) section.append(el('div', { class: 'label', text: labelAt[b.id] }));
       section.append(renderBullet(job, b));
     });
+    S.adds.filter((a) => a.job === job.id).forEach((a) => section.append(renderAdd(job, a)));
     return section;
+  }
+
+  // What will be added: null, or the text (the AI's or the user's edit).
+  function addDecision(a) {
+    if (a.choice === 'edit') return a.edit;
+    if (a.choice === 'accept') return a.text;
+    return null;
+  }
+
+  function renderAdd(job, a) {
+    const main = el('div', { class: 'main' });
+    const acts = el('div', { class: 'acts' });
+    const card = el('div', { class: 'card' + (addDecision(a) ? ' changed' : '') }, [main, acts]);
+    const redo = () => refresh(job);
+    const approve = (choice) => { a.choice = choice; if (a.order === null) a.order = ++S.addSeq; };
+    const undo = () => { a.choice = null; a.order = null; redo(); };
+    const head = el('div', {}, [el('span', { class: 'kind add', text: a.choice === 'edit' ? 'Your edit' : 'Add' })]);
+    if (a.reason && a.choice !== 'edit') head.append(el('span', { class: 'reason', text: a.reason }));
+    main.append(head);
+
+    if (a.editing) {
+      const box = el('textarea', { rows: 3, oninput: (ev) => { a.edit = ev.target.value; } });
+      box.value = a.edit;
+      main.append(el('div', { class: 'text' }, [box]));
+      acts.append(
+        el('button', { class: 'small primary', text: 'Done', onclick: () => {
+          const text = a.edit.replace(/\s+/g, ' ').trim();
+          a.editing = false;
+          a.edit = text;
+          if (!text) a.choice = 'reject';
+          else if (text === a.text) approve('accept');
+          else approve('edit');
+          redo();
+        } }),
+        el('button', { class: 'small', text: 'Cancel', onclick: () => { a.editing = false; redo(); } }));
+      setTimeout(() => box.focus(), 0);
+      return card;
+    }
+    const startEdit = () => { a.edit = a.choice === 'edit' ? a.edit : a.text; a.editing = true; redo(); };
+
+    if (a.choice === 'reject') {
+      main.append(el('div', { class: 'text' }, [el('del', { text: a.text })]));
+      acts.append(el('span', { class: 'status kept', text: 'Not added' }), el('button', { class: 'small', text: 'Undo', onclick: undo }));
+    } else if (a.choice === 'edit') {
+      main.append(el('div', { class: 'text', text: a.edit }));
+      acts.append(el('span', { class: 'status', text: 'Will be added' }),
+        el('button', { class: 'small', text: 'Edit', onclick: startEdit }), el('button', { class: 'small', text: 'Undo', onclick: undo }));
+    } else {
+      main.append(el('div', { class: 'text' }, marked(a.key, a.text)));
+      a.flags.forEach((f) => {
+        const t = ADD_FLAGS[f];
+        if (t) main.append(el('div', { class: 'flag' }, [el('b', { text: t[0] + ': ' }), el('span', { text: t[1] })]));
+      });
+      if (a.choice === 'accept') {
+        acts.append(el('span', { class: 'status', text: 'Will be added' }), el('button', { class: 'small', text: 'Undo', onclick: undo }));
+      } else {
+        acts.append(el('button', { class: 'small primary', text: 'Accept', onclick: () => { approve('accept'); redo(); } }),
+          el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
+          el('button', { class: 'small', text: 'Reject', onclick: () => { a.choice = 'reject'; redo(); } }));
+      }
+    }
+    return card;
   }
 
   function marked(id, fallback) {
@@ -462,7 +646,10 @@
 
     const kindLabel = st.choice === 'edit' ? ['edit', 'Your edit'] : st.kind === 'rewrite' ? ['rewrite', 'Rewrite']
       : st.kind === 'remove' ? ['remove', 'Remove'] : ['keep', 'Keep'];
-    const head = el('div', {}, [el('span', { class: 'kind ' + kindLabel[0], text: kindLabel[1] })]);
+    // "Keep" says nothing in edit-by-hand (every bullet starts as Keep), or
+    // next to "Will be removed".
+    const plainKeep = kindLabel[0] === 'keep' && (S.manual || (dec && dec.action === 'remove'));
+    const head = el('div', {}, [plainKeep ? null : el('span', { class: 'kind ' + kindLabel[0], text: kindLabel[1] })]);
     if (st.reason && st.choice !== 'edit') head.append(el('span', { class: 'reason', text: st.reason }));
     main.append(head);
 
@@ -476,7 +663,8 @@
           const text = st.edit.replace(/\s+/g, ' ').trim();
           st.editing = false;
           st.edit = text;
-          if (!text || text === b.text) st.choice = st.kind === 'rewrite' ? 'reject' : null;
+          // Unchanged: a rewrite or a removal is turned down; a keep stays a keep.
+          if (!text || text === b.text) st.choice = st.kind === 'keep' ? null : 'reject';
           else if (st.kind === 'rewrite' && text === st.text) st.choice = 'accept';
           else st.choice = 'edit';
           redo();
@@ -519,9 +707,11 @@
       st.flags.filter((f) => f === 'skipped').forEach((f) => main.append(flagLine(f)));
       if (st.kind === 'remove' && st.choice === 'reject') {
         acts.append(el('span', { class: 'status kept', text: 'Kept' }),
+          el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
           el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
       } else if (st.kind === 'remove') {
         acts.append(el('button', { class: 'small danger', text: 'Remove', onclick: () => { st.choice = 'accept'; redo(); } }),
+          el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
           el('button', { class: 'small', text: 'Keep', onclick: () => { st.choice = 'reject'; redo(); } }));
       } else {
         if (st.choice === 'reject') acts.append(el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
@@ -538,7 +728,13 @@
   }
 
   function tally() {
-    const t = { rewrites: 0, removals: 0, jobs: 0, pending: 0, editing: 0, formatting: false };
+    const t = { rewrites: 0, removals: 0, jobs: 0, adds: 0, pending: 0, editing: 0, formatting: false };
+    S.adds.forEach((a) => {
+      if (jobRemoved(a.job)) return;
+      if (a.editing) t.editing++;
+      if (addDecision(a)) t.adds++;
+      else if (a.choice === null) t.pending++;
+    });
     S.model.jobs.forEach((job) => {
       const j = S.jobs[job.id];
       if (jobRemoved(job.id)) { t.jobs++; return; }
@@ -561,23 +757,26 @@
     if (t.rewrites) parts.push(plural(t.rewrites, 'rewrite'));
     if (t.removals) parts.push(plural(t.removals, 'bullet') + ' removed');
     if (t.jobs) parts.push(plural(t.jobs, 'job') + ' removed');
+    if (t.adds) parts.push(plural(t.adds, 'bullet') + ' added');
     let text = parts.length ? 'Changes: ' + parts.join(' · ') : 'No changes yet';
     if (t.pending) text += ' · ' + plural(t.pending, 'suggestion') + ' not decided (they stay as they are)';
     $('counts').textContent = text;
   }
 
-  $('reviewBack').addEventListener('click', () => show(S.manual ? 'stepJob' : 'stepAsk'));
+  $('reviewBack').addEventListener('click', () => show(S.manual || S.viaGemini ? 'stepJob' : 'stepAsk'));
 
   // ---- 4. Generate ----------------------------------------------------------
   $('generateBtn').addEventListener('click', () => {
     const t = tally();
     if (t.editing) { alertBox('Finish editing first: click Done or Cancel on the bullet you are editing.'); return; }
-    const decisions = { jobs: {}, bullets: {} };
+    const decisions = { jobs: {}, bullets: {}, adds: [] };
+    decisions.adds = S.adds.filter((a) => addDecision(a) && !jobRemoved(a.job)).sort((x, y) => x.order - y.order)
+      .map((a) => ({ job: a.job, text: addDecision(a) }));
     S.model.jobs.forEach((job) => {
       if (jobRemoved(job.id)) { decisions.jobs[job.id] = 'remove'; return; }
       job.bullets.forEach((b) => { const d = bulletDecision(b); if (d) decisions.bullets[b.id] = d; });
     });
-    run('generateTailored', [{ model: S.model, decisions, company: $('company').value.trim(), role: $('role').value.trim(), today: today() }],
+    run('generateTailored', [{ model: S.model, decisions, level: S.level, company: $('company').value.trim(), role: $('role').value.trim(), today: today() }],
       (r) => {
         $('doneName').textContent = r.name;
         $('docLink').href = r.docUrl;
@@ -591,6 +790,14 @@
 
   $('againBtn').addEventListener('click', () => {
     ['company', 'role', 'jd', 'reply', 'prompt', 'fixup'].forEach((id) => { $(id).value = ''; });
+    S.notes = {};
+    S.noteOpen = {};
+    S.adds = [];
+    S.jobs = {};
+    S.bullets = {};
+    S.reviewKey = null;
+    S.geminiSig = null;
+    S.viaGemini = false;
     $('replyError').classList.add('hidden');
     busy('Reading your resume…');
     load();

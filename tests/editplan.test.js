@@ -13,8 +13,8 @@ const line = (bulletId) => model.jobs.flatMap((j) => j.bullets).find((b) => b.id
 const desc = (list) => list.slice().sort((a, b) => b - a);
 
 test('an accepted rewrite becomes a rewrite of that line', () => {
-  const plan = planEdits(model, { bullets: { 'J1.B2': { action: 'rewrite', text: 'Led cross-department planning' } } });
-  assert.deepEqual(plan.rewrites, [{ i: line('J1.B2'), text: 'Led cross-department planning', marker: '' }]);
+  const plan = planEdits(model, { bullets: { 'J1.B2': { action: 'rewrite', text: 'Led cross-team planning' } } });
+  assert.deepEqual(plan.rewrites, [{ i: line('J1.B2'), text: 'Led cross-team planning', marker: '' }]);
   assert.deepEqual(plan.removals, []);
 });
 
@@ -34,7 +34,7 @@ test('a label goes only when every bullet under it is removed', () => {
 
 test('a removed job takes its header, labels, bullets and one blank line after it, and its bullet decisions are ignored', () => {
   const j3 = job('J3');
-  const plan = planEdits(model, { jobs: { J3: 'remove' }, bullets: { 'J3.B1': { action: 'rewrite', text: 'x' } } });
+  const plan = planEdits(model, { jobs: { J3: 'remove' }, bullets: { 'J3.B1': { action: 'rewrite', text: 'x' } } }, 2);
   assert.deepEqual(plan.rewrites, []);
   assert.deepEqual(plan.removals, desc(j3.headerLines.concat(j3.bullets.map((b) => b.i), [j3.trailingBlank])));
 });
@@ -50,7 +50,7 @@ test('sameResume: true for the same jobs and bullets, false when anything change
   const again = parseResume(number(fictional()), {});
   assert.equal(sameResume(model, again), true);
   const edited = number(fictional());
-  edited[11] = Object.assign({}, edited[11], { text: 'Coordinated planning for 13 new communities' });
+  edited[11] = Object.assign({}, edited[11], { text: 'Coordinated planning for 13 product launches' });
   assert.equal(sameResume(model, parseResume(edited, {})), false);
   const longer = number(fictional().concat([]));
   longer.splice(12, 0, Object.assign({}, longer[12], { text: 'A new bullet' }));
@@ -91,4 +91,49 @@ test('rewriteInsertAt: a linked run is never the one copied, unless the whole te
   assert.equal(rewriteInsertAt([0, 6, 61], 71, 0, [6]), 62);
   // The whole bullet is one link: nothing else to copy.
   assert.equal(rewriteInsertAt([0], 30, 0, [0]), 1);
+});
+
+test('a marker typed at the start of an edit is not doubled', () => {
+  const plan = planEdits(model, { bullets: {
+    'J1.B2': { action: 'rewrite', text: '• Led cross-team planning' },
+    'J1.B3': { action: 'rewrite', text: '- Supported the rollout' },
+  } });
+  assert.deepEqual(plan.rewrites.map((r) => r.text), ['Led cross-team planning', 'Supported the rollout']);
+});
+
+test('at level 1, job removals are ignored even if they reach the writer', () => {
+  const decisions = { jobs: { J3: 'remove' } };
+  assert.deepEqual(planEdits(model, decisions, 1).removals, []);
+  assert.deepEqual(planEdits(model, decisions, '1').removals, []);
+  assert.ok(planEdits(model, decisions, 2).removals.length > 0);
+});
+
+test('removing a job removes the lines kept with it under its last bullet', () => {
+  const model = {
+    jobs: [{ id: 'J1', locked: false, removable: true, headerLines: [0, 1], labels: [], extraLines: [3],
+      bullets: [{ id: 'J1.B1', i: 2, text: 'Built models', marker: '' }], trailingBlank: 4 }],
+  };
+  assert.deepEqual(planEdits(model, { jobs: { J1: 'remove' } }, 2).removals, [4, 3, 2, 1, 0]);
+});
+
+// ---------- Gap notes: Adds (design §9) ----------
+
+test('approved adds go after their job\'s last bullet, in the order given, with its typed marker', () => {
+  const m = { jobs: [{ id: 'J1', locked: false, removable: true, headerLines: [0], labels: [], extraLines: [], trailingBlank: null,
+    bullets: [{ id: 'J1.B1', i: 1, text: 'Built models', marker: '• ' }, { id: 'J1.B2', i: 2, text: 'Ran reviews', marker: '• ' }] }] };
+  const plan = planEdits(m, { adds: [{ job: 'J1', text: '  Wrote dbt   models\n for reporting ' }, { job: 'J1', text: '• Mentored 2 analysts' }] }, 2);
+  assert.deepEqual(plan.adds, [
+    { job: 'J1', after: 2, text: 'Wrote dbt models for reporting', marker: '• ' },
+    { job: 'J1', after: 2, text: 'Mentored 2 analysts', marker: '• ' },
+  ]);
+});
+
+test('adds for a removed job, an unknown job, a job with no bullets, or with no words are dropped', () => {
+  const m = { jobs: [
+    { id: 'J1', locked: false, removable: true, headerLines: [0], labels: [], extraLines: [], trailingBlank: null, bullets: [{ id: 'J1.B1', i: 1, text: 'Built models', marker: '' }] },
+    { id: 'J2', locked: false, removable: true, headerLines: [2], labels: [], extraLines: [], trailingBlank: null, bullets: [] },
+  ] };
+  const adds = [{ job: 'J1', text: 'Wrote dbt models' }, { job: 'J2', text: 'x y' }, { job: 'J9', text: 'Led things' }, { job: 'J1', text: ' – ' }];
+  assert.deepEqual(planEdits(m, { jobs: { J1: 'remove' }, adds }, 2).adds, []);
+  assert.deepEqual(planEdits(m, { jobs: { J1: 'remove' }, adds }, 1).adds.map((a) => a.text), ['Wrote dbt models']);
 });

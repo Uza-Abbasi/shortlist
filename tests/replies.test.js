@@ -1,8 +1,7 @@
 // T2.8 Real chatbot replies: the prompt in fixtures/prompts/fictional-level2.txt
 // (what buildPrompt makes for the fictional resume and job posting) was pasted
 // into ChatGPT, Claude and Gemini, and each reply was copied with the app's own
-// Copy button. See fixtures/replies/README.md. The place names in the resume
-// and posting were changed afterwards; no reply mentions a place.
+// Copy button. See fixtures/replies/README.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -15,7 +14,7 @@ const { parseResume, checkAnswer } = loadSrc('ResumeParser.js', 'AnswerChecker.j
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 // Fingerprint of the prompt these replies answered.
-const PROMPT_SHA256_PREFIX = 'f990d7ce9c26fad7';
+const PROMPT_SHA256_PREFIX = '4397dc74ecd41e56';
 
 function readReply(name) {
   return fs.readFileSync(path.join(FIXTURES, 'replies', name + '.txt'), 'utf8');
@@ -51,27 +50,35 @@ for (const name of ['chatgpt', 'claude', 'gemini']) {
   });
 }
 
-test('chatgpt: one line of copied text; a removed bullet is left out of cut_first', () => {
+test('chatgpt: one line of copied text; a "rewrite" that repeats the bullet unchanged counts as a keep', () => {
   assert.ok(!readReply('chatgpt').includes('\n'), 'ChatGPT\'s Copy button joins the lines with spaces');
+  assert.ok(/"id":\s*"J1\.B2",\s*"action":\s*"rewrite"/.test(readReply('chatgpt')), 'the reply marks J1.B2 as a rewrite');
   const result = checkReply('chatgpt');
-  assert.deepEqual(changed(result), ['J1.B4 rewrite', 'J3.B2 remove']);
+  assert.deepEqual(changed(result), ['J1.B1 rewrite', 'J1.B4 rewrite', 'J3.B2 remove']);
   assert.deepEqual(result.bullets['J1.B4'].flags, []);
-  assert.deepEqual(result.cutFirst, ['J1.B3', 'J2.B4', 'J2.B3', 'J1.B1', 'J3.B1']);
+  assert.deepEqual(result.cutFirst, ['J3.B1', 'J2.B1', 'J2.B2', 'J2.B4', 'J1.B5', 'J1.B3']);
 });
 
 test('claude: a whole job in cut_first is kept at level 2 and dropped at level 1', () => {
-  assert.deepEqual(changed(checkReply('claude')), ['J1.B3 remove', 'J3.B2 remove']);
-  assert.equal(checkReply('claude', 2).cutFirst[0], 'J3');
+  assert.deepEqual(changed(checkReply('claude')), ['J1.B3 remove', 'J1.B5 remove', 'J3.B2 remove']);
+  assert.ok(checkReply('claude', 2).cutFirst.includes('J3'));
   assert.ok(!checkReply('claude', 1).cutFirst.includes('J3'));
 });
 
-test('gemini: the ```json fence is skipped; the job removal stands only at level 2', () => {
-  assert.ok(readReply('gemini').startsWith('```json'));
+test('gemini: the job removal stands only at level 2', () => {
   const level2 = checkReply('gemini', 2);
   assert.equal(level2.jobs.J3.action, 'remove');
-  assert.deepEqual(changed(level2), ['J1.B2 rewrite', 'J1.B3 remove', 'J1.B6 rewrite', 'J3.B1 remove', 'J3.B2 remove']);
+  assert.deepEqual(changed(level2),
+    ['J1.B1 rewrite', 'J1.B4 rewrite', 'J1.B8 rewrite', 'J2.B3 rewrite', 'J3.B1 remove', 'J3.B2 remove']);
 
   const level1 = checkReply('gemini', 1);
   assert.equal(level1.jobs.J3.action, 'keep');
   assert.equal(level1.warnings.length, 1);
+});
+
+test('with the BACKGROUND block, no chatbot calls the degree a gap (Phase 2 review issue 7)', () => {
+  for (const name of ['chatgpt', 'claude', 'gemini']) {
+    const gaps = checkReply(name).gaps.map((gap) => gap.requirement + ' ' + gap.reason).join(' | ');
+    assert.ok(!/degree|bachelor/i.test(gaps), name + ': ' + gaps);
+  }
 });

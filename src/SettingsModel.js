@@ -21,6 +21,8 @@ function normalizeSettings(raw) {
       dateFormat: DATE_FORMATS.includes(f.dateFormat) ? f.dateFormat : 'full',
     },
     folderId: typeof s.folderId === 'string' ? s.folderId : '',
+    aiMode: s.aiMode === 'gemini' ? 'gemini' : 'paste',
+    geminiModel: s.geminiModel === 'thorough' ? 'thorough' : 'fast',
     prefs: { locked: keyList_(p.locked), ignored: keyList_(p.ignored), included: keyList_(p.included) },
   };
 }

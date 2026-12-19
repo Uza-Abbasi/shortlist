@@ -1,7 +1,7 @@
 /**
  * Shortlist — file namer (pure: no Google services).
  * Names the tailored Doc and PDF from the Settings choices (design §3.1),
- * e.g. "Jordan Lee Resume – Adventure Works – 12.18.2026".
+ * e.g. "Jordan Lee Resume – Trey Research – 12.18.2026".
  */
 
 const NAME_SEPARATOR = ' – ';
@@ -31,12 +31,17 @@ function dedupeName(name, existingNames) {
 
 /** The suggested base name: the resume's first line (usually the name) + " Resume". */
 function suggestBaseName(firstLine) {
-  let s = tidyNamePart_(firstLine);
-  if (s && s === s.toUpperCase() && s !== s.toLowerCase()) {
-    s = s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, pre, letter) => pre + letter.toUpperCase());
+  const line = tidyNamePart_(firstLine);
+  // Credentials after a comma ("JANE DOE, CPA") keep their capitals.
+  const comma = line.indexOf(',');
+  let name = comma === -1 ? line : line.slice(0, comma);
+  if (name && name === name.toUpperCase() && name !== name.toLowerCase()) {
+    name = name.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, pre, letter) => pre + letter.toUpperCase());
   }
+  const s = (name + (comma === -1 ? '' : line.slice(comma))).trim();
   if (!s) return 'Resume';
-  return /\bresume$/i.test(s) ? s : s + ' Resume';
+  const plain = s.normalize('NFD').replace(/\p{M}/gu, '');
+  return /\bresume$/i.test(plain) ? s : s + ' Resume';
 }
 
 function formatNameDate_(date, format) {

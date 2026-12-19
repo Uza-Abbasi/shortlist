@@ -72,7 +72,7 @@
    - **Several Google accounts signed in to one browser**, which can stop Apps Script pop-ups from opening. Fix: use a browser profile or private window with just one account.
 4. **Check the scan.** Shortlist lists the jobs and bullets it found, e.g. *"Found 4 jobs, 19 bullets"*. For each job the user can tick:
    - **Always keep:** the job can never be removed, but its bullets can still change.
-   - **Not a job:** ignored entirely, so it isn't sent to the AI and is never changed (e.g. an education entry with dates).
+   - **Not a job:** never changed and never a job in the prompt (e.g. an education entry with dates). Entries Shortlist set aside on its own, under Education and similar sections, go to the AI as background text (§7); an entry the user marked Not a job isn't sent at all.
 
    These choices are saved and apply to every application.
 
@@ -90,7 +90,7 @@ Settings can be reopened at any time: change the resume, the default level, the 
    - *Copy-paste:* **Copy prompt** → paste into ChatGPT, Claude, Gemini, etc. → paste the reply back.
    - *Gemini mode:* **Get suggestions** is the main button; **Copy prompt** stays available as a fallback (e.g. when the free limit is reached).
 3. **Review** (a large modal dialog, not the narrow sidebar):
-   - **Gaps first.** Requirements the resume doesn't show, each with *Add what you have*. The user writes rough notes, then clicks **Update suggestions**. This runs the AI again, with one more paste in copy-paste mode or one click in Gemini mode, and the AI returns **Add** suggestions for new bullets under the job that fits best. Gaps come first so notes are added before any approvals; approvals made before an update are kept for suggestions that didn't change.
+   - **Gaps first.** Requirements the resume doesn't show, each with *Add what you have*. The user writes rough notes, then clicks **Update suggestions**. This runs the AI again, with one more paste in copy-paste mode or one click in Gemini mode, and the AI returns **Add** suggestions for new bullets under the job that fits best. Gaps come first so notes are added before any approvals; approvals made before an update are kept for suggestions that didn't change, and the user's own work (edited text, a bullet or job removed by hand) is always kept.
    - **Per job:** a suggested whole-job removal (if any), then each bullet with its suggestion:
      - **Keep**
      - **Rewrite:** original crossed out, new text below with added words highlighted, reason
@@ -135,7 +135,7 @@ Every part passes around one plain-data model:
 {
   jobs: [{
     id: "J1",
-    header: "Northwind Homes · Strategy & Operations Analyst · 2021 – Present",
+    header: "Proseware · Senior Product Analyst · 2021 – Present",
     locked: true,                 // Always keep
     removable: true,              // false if the job's lines span containers (see 6.3)
     bullets: [{ id: "J1.B1", text: "...", hasInlineFormatting: false }],
@@ -174,7 +174,7 @@ These rules were revised after checking four of Google Docs' resume templates (r
   - a short line (four words or fewer) made only of common section words, ignoring case, "and", "&" and a final colon. At least one word must be a section name (Experience, Employment, History, Education, Training, Skills, Competencies, Qualifications, Projects, Summary, Profile, Awards, Honors, Achievements, Accomplishments, Certifications, Certificates, Licenses, Coursework, Languages, Volunteer, Volunteering, Leadership, Activities, Publications, Research, Teaching, Internships, Affiliations, Interests); the others may be Work, Professional, Relevant, Technical, Career, Additional, Key, Core, Selected or Other. So "Work History", "Key Skills" and "Honors and Awards" all count. A line like this that ends in a colon and sits between two list items is a label instead ("Key projects:"), unless it names a Not-a-job section ("Skills:"). This catches resumes that use bold Normal text instead of heading styles.
 
   Title and Subtitle lines count as section headings too. A section heading ends the current job and never belongs to one.
-- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Denver, CO"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
+- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Austin, TX"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
   - `2021 – Present`, `2021 - Current`, `2018–2021`, `2019–21`
   - `Jan 2020 – Mar 2022`, `January 2020 to March 2022`, `01/2020 – 03/2022`
   - `Summer 2017`, `Fall 2016`
@@ -236,6 +236,10 @@ RESUME
   [J1.B1] <bullet text>
   ...
 
+BACKGROUND (the rest of the resume: use it for context and gaps, but don't suggest changes to it)
+<section heading>                (only when there is background)
+<its lines; list items start with "- ">
+
 JOB POSTING
 <pasted text>
 
@@ -243,7 +247,9 @@ ADDITIONAL EXPERIENCE            (only when notes exist)
 - For gap "<requirement>": <user's note>
 ```
 
-Jobs that can't be removed (Always keep, or `removable: false`) are marked ALWAYS KEEP. Jobs marked Not a job are left out of the prompt.
+Jobs that can't be removed (Always keep, or `removable: false`) are marked ALWAYS KEEP. Jobs marked Not a job are left out of the jobs.
+
+**Background** (Phase 2 review issue 7: without it, all three chatbots called the degree a gap): every section's lines that aren't part of a job, under the section's heading, with no IDs. Left out: lines before the first section heading (the name and contact details), Title-styled sections, a section headed with the name (the first line) or with Contact / Personal details, lines with an email, a phone number, a link or bare domain, an @handle or a street address, and entries the user marked Not a job. Lines right under a job's last bullet ("Tools: dbt") are shown under that job, without an ID, with the same contact filter. The Tailor screen names the sections it sends.
 
 **Gemini mode** sends the same text to `generateContent` with `responseMimeType: "application/json"` and a matching `responseJsonSchema`, so replies always parse. Settings offers two models, both as `-latest` aliases so Shortlist keeps working when Google retires a version: **Fast**, `gemini-flash-lite-latest` (the default; 1–5 seconds in risk check S4), and **Thorough**, `gemini-flash-latest` (about a minute or more on the free tier). T3.4 confirms the default with the real prompt.
 
