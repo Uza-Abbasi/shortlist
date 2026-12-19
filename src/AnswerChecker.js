@@ -237,9 +237,11 @@ function entries_(value) {
 // Finds the JSON objects in the reply that look like an answer and returns the
 // one with the highest score (the first, on a tie). Tries the text as written
 // first, then with curly double quotes straightened (some chat apps "smarten"
-// the quotes of the whole reply).
+// the quotes of the whole reply): first only those where JSON puts its quotes,
+// so curly quotes inside the text stay, then all of them.
 function extractReplyJson_(text, score) {
-  const variants = [text, text.replace(CURLY_DOUBLE_QUOTES_RE, '"')];
+  const variants = [text, straightenJsonQuotes_(text), text.replace(CURLY_DOUBLE_QUOTES_RE, '"')]
+    .filter((v, k, all) => all.indexOf(v) === k);
   for (const v of variants) {
     let best = null;
     let bestScore = -1;
@@ -255,6 +257,21 @@ function extractReplyJson_(text, score) {
     if (best) return best;
   }
   return null;
+}
+
+// A curly double quote becomes straight where it opens or closes a JSON
+// string: after { [ , or :, or before : , } or ] (spaces between allowed).
+function straightenJsonQuotes_(text) {
+  const near = (k, step) => {
+    let j = k + step;
+    while (j >= 0 && j < text.length && /\s/.test(text[j])) j += step;
+    return text[j] || '';
+  };
+  return text.replace(CURLY_DOUBLE_QUOTES_RE, (q, k) => {
+    const b = near(k, -1);
+    const a = near(k, 1);
+    return (b && '{[,:'.includes(b)) || (a && ':,}]'.includes(a)) ? '"' : q;
+  });
 }
 
 // The text from an opening { to its matching }, skipping braces inside strings.

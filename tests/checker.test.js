@@ -59,6 +59,14 @@ test('keeps curly quotes inside text when the JSON itself is fine', () => {
   assert.equal(result.bullets['J1.B1'].reason, 'Matches \u201cleadership\u201d in the posting');
 });
 
+test('a reply whose quotes were all made curly still reads, keeping curly quotes inside its text', () => {
+  const text = reply({ bullets: [{ id: 'J1.B1', action: 'keep', reason: 'Matches \u201cleadership\u201d in the posting' }] });
+  const smartened = text.replace(/"([^"]*)"/g, '\u201c$1\u201d');
+  const result = check(smartened);
+  assert.equal(result.ok, true);
+  assert.equal(result.bullets['J1.B1'].reason, 'Matches \u201cleadership\u201d in the posting');
+});
+
 test('removes trailing commas', () => {
   const text = '{"jobs":[],"bullets":[{"id":"J1.B1","action":"remove","reason":"Not relevant",},],"gaps":[],}';
   const result = check(text);
