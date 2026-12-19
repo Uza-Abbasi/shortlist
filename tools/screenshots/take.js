@@ -123,6 +123,8 @@ async function main() {
   await crop('review-rewrite.png', '[...D.querySelectorAll(".card")].find((c) => c.querySelector(".kind.rewrite") && c.querySelector(".flag"))');
   await crop('review-job-removal.png', '$("job-J3")');
   await crop('review-cut-first.png', '$("cutPanel")');
+  await js('[...D.querySelectorAll("#reviewTop button")].find((b) => b.textContent === "Add a note").click();');
+  await sleep(100);
   await js('const n = D.querySelector(".gapnote"); n.value = "I wrote dbt models for our weekly product usage report, replacing hand-run SQL queries"; n.dispatchEvent(new F.Event("input", { bubbles: true }));');
   await crop('review-gap-notes.png', 'D.querySelector(".gapnote").closest(".panel")');
 

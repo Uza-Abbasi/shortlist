@@ -80,7 +80,7 @@ Shortlist never edits your original resume, and in copy-paste mode it sends noth
    - **Need it shorter?** The AI ranks what to cut first for this posting, with a **Remove** button for each.
 
      ![A ranked list of bullets to cut first, each with a Remove button](docs/images/review-cut-first.png)
-   - **Missing something the posting asks for?** Shortlist lists what the posting wants that your resume doesn't show. If you have that experience, write a rough note under it ("I wrote dbt models for our usage report") and click **Update suggestions**. Paste the new prompt into your chatbot (in Gemini mode, Shortlist asks Gemini again for you). The AI suggests new bullets from your notes, under the job that fits best.
+   - **Missing something the posting asks for?** Shortlist lists what the posting wants that your resume doesn't show. If you have that experience, click **Add a note** under it, write a rough note ("I wrote dbt models for our usage report") and click **Update suggestions**. Paste the new prompt into your chatbot (in Gemini mode, Shortlist asks Gemini again for you). The AI suggests new bullets from your notes, under the job that fits best.
 
      ![Gaps between the posting and the resume, with a note typed under dbt experience](docs/images/review-gap-notes.png)
 

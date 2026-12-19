@@ -173,7 +173,7 @@
 
   // Everything about this application.
   const S = { data: null, model: null, level: 2, manual: false, result: null, marks: {}, jobs: {}, bullets: {}, adds: [],
-    notes: {}, addSeq: 0, carry: false, reviewKey: null };
+    notes: {}, noteOpen: {}, addSeq: 0, carry: false, reviewKey: null };
   // The gap notes that have text, for the prompt and the check.
   function notesList() {
     return Object.keys(S.notes).filter((r) => S.notes[r].trim()).map((r) => ({ requirement: r, note: S.notes[r].trim() }));
@@ -452,28 +452,45 @@
         el('summary', { text: plural(r.warnings.length, 'note') + ' about the reply (Shortlist ignored the parts that broke its rules)' }),
         el('ul', {}, r.warnings.map((w) => el('li', { text: w })))]));
     }
-    // Gaps, with a note box each. Notes from an earlier round stay listed.
+    // Gaps, each with an "Add a note" button that opens a note box. Notes from an earlier round stay listed and open.
     const gaps = r.gaps.slice();
     Object.keys(S.notes).forEach((req) => {
       if (S.notes[req].trim() && !gaps.some((g) => g.requirement === req)) gaps.push({ requirement: req, reason: '' });
     });
     if (gaps.length) {
+      const isOpen = (g) => !!(S.noteOpen[g.requirement] || (S.notes[g.requirement] || '').trim());
+      const update = el('div', { class: 'row' + (gaps.some(isOpen) ? '' : ' hidden') }, [el('button', { class: 'primary', text: 'Update suggestions', onclick: () => {
+        if (!notesList().length) { alertBox('Write a note under at least one gap first.'); return; }
+        S.carry = true;
+        if (S.gemini) { askGemini(notesList()); return; }
+        $('reply').value = '';
+        askFor(notesList());
+      } })]);
       top.append(el('div', { class: 'panel' }, [
         el('h3', { text: 'What the posting asks for that your resume doesn\'t show' }),
-        el('p', { class: 'hint', text: 'Have this experience? Write a rough note (facts only), then click Update suggestions. The AI will suggest new bullets from your notes, and you approve each one.' }),
+        el('p', { class: 'hint', text: 'Have this experience? Click Add a note, write what you did (facts only), then click Update suggestions. The AI will suggest new bullets from your notes, and you approve each one.' }),
         el('ul', {}, gaps.map((g) => {
-          const box = el('textarea', { class: 'gapnote', rows: 2, placeholder: 'What you did, where, and any numbers (optional)',
-            oninput: (ev) => { S.notes[g.requirement] = ev.target.value; } });
-          box.value = S.notes[g.requirement] || '';
-          return el('li', {}, [el('b', { text: g.requirement }), g.reason ? el('span', { text: ' — ' + g.reason }) : null, box]);
+          const li = el('li', {}, [el('b', { text: g.requirement }), g.reason ? el('span', { text: ' — ' + g.reason }) : null]);
+          const openBox = (focus) => {
+            const box = el('textarea', { class: 'gapnote', rows: 2, placeholder: 'What you did, where, and any numbers (optional)',
+              oninput: (ev) => { S.notes[g.requirement] = ev.target.value; } });
+            box.value = S.notes[g.requirement] || '';
+            li.append(box);
+            if (focus) box.focus();
+          };
+          if (isOpen(g)) openBox(false);
+          else {
+            const add = el('button', { class: 'small', text: 'Add a note', style: 'margin-left:8px', onclick: () => {
+              S.noteOpen[g.requirement] = true;
+              add.remove();
+              openBox(true);
+              update.classList.remove('hidden');
+            } });
+            li.append(add);
+          }
+          return li;
         })),
-        el('div', { class: 'row' }, [el('button', { class: 'primary', text: 'Update suggestions', onclick: () => {
-          if (!notesList().length) { alertBox('Write a note under at least one gap first.'); return; }
-          S.carry = true;
-          if (S.gemini) { askGemini(notesList()); return; }
-          $('reply').value = '';
-          askFor(notesList());
-        } })])]));
+        update]));
     }
   }
 
@@ -774,6 +791,7 @@
   $('againBtn').addEventListener('click', () => {
     ['company', 'role', 'jd', 'reply', 'prompt', 'fixup'].forEach((id) => { $(id).value = ''; });
     S.notes = {};
+    S.noteOpen = {};
     S.adds = [];
     S.jobs = {};
     S.bullets = {};
