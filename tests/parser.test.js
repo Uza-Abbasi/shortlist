@@ -230,6 +230,11 @@ test('a saved "this is a job" choice wins over the section default', () => {
   assert.deepEqual(model.ignored, []);
 });
 
+test('a job kept only by a saved "this is a job" choice says so, so the scan screen can save it again', () => {
+  const model = parse(fictional(), { included: ['state university b s finance', 'northwind homes strategy operations analyst red bank nj'] });
+  assert.deepEqual(model.jobs.map((j) => [j.id, j.included]), [['J1', false], ['J2', false], ['J3', false], ['J4', true]]);
+});
+
 test('locked and ignored come from saved choices, matched by header key', () => {
   const model = parse(fictional(), {
     locked: ['northwind homes strategy operations analyst red bank nj'],

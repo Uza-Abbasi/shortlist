@@ -216,7 +216,9 @@ function parseResume(lines, prefs) {
       ignored.push({ header, key, auto: false });
       return;
     }
-    if (isNotAJobSection_(d.section) && !included.includes(key)) {
+    // Under Education and similar sections, only a saved "this is a job" keeps it.
+    const underNotAJob = isNotAJobSection_(d.section);
+    if (underNotAJob && !included.includes(key)) {
       ignored.push({ header, key, auto: true });
       return;
     }
@@ -229,6 +231,7 @@ function parseResume(lines, prefs) {
       header,
       key,
       locked: locked.includes(key),
+      included: underNotAJob,
       removable: containers.size === 1,
       headerLines: d.headerLines.map((k) => info[k].i),
       labels,

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <?!= includeHtml('ui/Styles') ?>
+</head>
+<body>
+  <div id="busy" class="busy"><div class="spinner"></div><span id="busyText">Loading your settings…</span></div>
+
+  <form id="form" onsubmit="return false">
+    <h2>Your resume</h2>
+    <label class="field">
+      <span>Link to your resume (a Google Doc)</span>
+      <input type="text" id="resumeLink" placeholder="https://docs.google.com/document/d/…/edit" autocomplete="off">
+    </label>
+    <p class="hint">Shortlist never changes this doc. It makes a tailored copy each time.</p>
+    <div class="row"><button type="button" id="scanBtn">Scan resume</button><span id="scanStatus" class="hint"></span></div>
+    <div id="scanError" class="box error hidden"></div>
+
+    <div id="scan" class="hidden">
+      <p id="scanCount" style="font-weight:500"></p>
+      <p class="hint">
+        <b>Always keep:</b> the AI won't suggest removing the job, but its bullets can still change.
+        <b>Not a job:</b> Shortlist ignores it and never changes it (for example an education entry with dates).
+        These choices apply to every application.
+      </p>
+      <table>
+        <thead><tr><th>Found</th><th class="c">Bullets</th><th class="c">Always keep</th><th class="c">Not a job</th></tr></thead>
+        <tbody id="scanRows"></tbody>
+      </table>
+      <p class="hint">Something missing or wrong? See "If the scan finds nothing" in the README.</p>
+    </div>
+
+    <h2>Default level</h2>
+    <label class="choice"><input type="radio" name="level" value="2" checked>
+      <span><b>Bullets and whole jobs</b><br><span class="hint">The AI may also suggest removing jobs that don't fit the posting.</span></span></label>
+    <label class="choice"><input type="radio" name="level" value="1">
+      <span><b>Bullets only</b><br><span class="hint">Every job stays; only bullets are rewritten or removed.</span></span></label>
+    <p class="hint">You can change this for each application.</p>
+
+    <h2>File name</h2>
+    <label class="field">
+      <span>Base name</span>
+      <input type="text" id="base" placeholder="Your Name Resume" autocomplete="off">
+    </label>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="includeCompany" checked> Company</label>
+      <label class="check"><input type="checkbox" id="includeRole"> Role</label>
+      <label class="check"><input type="checkbox" id="includeDate"> Date</label>
+      <select id="dateFormat" disabled>
+        <option value="year">Year</option>
+        <option value="monthYear">Month and year</option>
+        <option value="full" selected>Full date</option>
+        <option value="sortable">Sortable full date</option>
+      </select>
+    </div>
+    <p class="hint" id="sortableHint">"Sortable" is the only format that keeps files in date order when Drive sorts them by name.</p>
+    <p>Example: <b id="preview">…</b></p>
+
+    <h2>Where to save</h2>
+    <label class="choice"><input type="radio" name="folder" value="default" checked>
+      <span>A <b>Tailored resumes</b> folder next to your resume (created the first time)</span></label>
+    <label class="choice"><input type="radio" name="folder" value="custom">
+      <span>Another folder:</span></label>
+    <input type="text" id="folderLink" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" disabled>
+
+    <h2>AI</h2>
+    <p class="hint">
+      This beta uses <b>copy-paste with any AI chatbot</b> (ChatGPT, Claude, Gemini and others; a free account works).
+      One-click mode with a free Gemini key is coming after the beta.
+    </p>
+  </form>
+
+  <div class="footer">
+    <span id="saveStatus" class="grow"></span>
+    <button type="button" id="closeBtn">Close</button>
+    <button type="button" class="primary" id="saveBtn">Save</button>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let rows = null;        // the scan's rows, with the user's current checkboxes
+  let previewTimer = null;
+
+  function today() {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+  }
+  function cleanError(e) {
+    return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, '');
+  }
+  function busy(text) {
+    $('busyText').textContent = text || '';
+    $('busy').classList.toggle('hidden', !text);
+  }
+  function el(tag, props, kids) {
+    const e = document.createElement(tag);
+    Object.keys(props || {}).forEach((k) => {
+      if (k === 'text') e.textContent = props[k];
+      else if (k === 'class') e.className = props[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] === true) e.setAttribute(k, '');
+      else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach((c) => { if (c != null) e.append(c); });
+    return e;
+  }
+
+  // ---- Load -------------------------------------------------------------
+  google.script.run
+    .withSuccessHandler((data) => {
+      busy('');
+      const s = data.settings;
+      $('resumeLink').value = data.resumeLink;
+      document.querySelector('input[name=level][value="' + s.level + '"]').checked = true;
+      $('base').value = s.fileName.base;
+      $('includeCompany').checked = s.fileName.includeCompany;
+      $('includeRole').checked = s.fileName.includeRole;
+      $('includeDate').checked = s.fileName.includeDate;
+      $('dateFormat').value = s.fileName.dateFormat;
+      if (s.folderId) {
+        document.querySelector('input[name=folder][value=custom]').checked = true;
+        $('folderLink').value = data.folderLink;
+      }
+      syncControls();
+      labelDateFormats();
+      if (data.scan) showScan(data.scan);
+      if (data.scanError) showScanError(data.scanError);
+      if (!data.resumeLink) $('resumeLink').focus();
+    })
+    .withFailureHandler((e) => { busy(''); showSave(cleanError(e), true); })
+    .settingsDialogData();
+
+  // ---- Scan -------------------------------------------------------------
+  function scan(withRows) {
+    const link = $('resumeLink').value.trim();
+    if (!link) { showScanError('Paste the link to your resume first.'); return; }
+    $('scanStatus').textContent = 'Scanning…';
+    $('scanBtn').disabled = true;
+    google.script.run
+      .withSuccessHandler((result) => { $('scanBtn').disabled = false; $('scanStatus').textContent = ''; showScan(result); })
+      .withFailureHandler((e) => { $('scanBtn').disabled = false; $('scanStatus').textContent = ''; showScanError(cleanError(e)); })
+      .scanForSettings(link, withRows ? rows : null);
+  }
+
+  function showScanError(message) {
+    $('scanError').textContent = message;
+    $('scanError').classList.remove('hidden');
+    $('scan').classList.add('hidden');
+    rows = null;
+  }
+
+  function showScan(result) {
+    $('scanError').classList.add('hidden');
+    $('scan').classList.remove('hidden');
+    rows = result.rows;
+    $('scanCount').textContent = 'Found ' + plural(result.jobCount, 'job') + ' and ' + plural(result.bulletCount, 'bullet') +
+      ' in "' + result.resumeName + '".';
+    if (!$('base').value.trim()) { $('base').value = result.suggestedBase; updatePreview(); }
+    if (!result.jobCount) {
+      $('scanError').textContent = 'No jobs found. Shortlist looks for lines with dates, like "2021 – Present", with bullets or short paragraphs under them.';
+      $('scanError').classList.remove('hidden');
+    }
+    const body = $('scanRows');
+    body.innerHTML = '';
+    rows.forEach((r) => {
+      const keep = el('input', { type: 'checkbox', checked: r.keep && !r.notJob, disabled: r.notJob, 'aria-label': 'Always keep',
+        onchange: (ev) => { r.keep = ev.target.checked; } });
+      const notJob = el('input', { type: 'checkbox', checked: r.notJob, 'aria-label': 'Not a job',
+        onchange: (ev) => { r.notJob = ev.target.checked; scan(true); } });
+      const title = el('td', {}, [el('div', { text: r.header })]);
+      if (r.labels.length) title.append(el('div', { class: 'hint', text: 'Groups: ' + r.labels.join(', ') }));
+      if (r.notJob) title.append(el('div', { class: 'hint',
+        text: r.auto ? 'Set aside because it\'s under a section like Education. Untick to treat it as a job.' : 'You marked this as not a job.' }));
+      body.append(el('tr', { style: r.notJob ? 'color:#5f6368' : '' }, [
+        title,
+        el('td', { class: 'c', text: r.bullets == null ? '—' : String(r.bullets) }),
+        el('td', { class: 'c' }, [keep]),
+        el('td', { class: 'c' }, [notJob]),
+      ]));
+    });
+  }
+
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  // ---- File name ----------------------------------------------------------
+  function fileNameValues() {
+    return {
+      base: $('base').value.trim(),
+      includeCompany: $('includeCompany').checked,
+      includeRole: $('includeRole').checked,
+      includeDate: $('includeDate').checked,
+      dateFormat: $('dateFormat').value,
+    };
+  }
+
+  function updatePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => {
+      google.script.run
+        .withSuccessHandler((name) => { $('preview').textContent = name; })
+        .withFailureHandler(() => { $('preview').textContent = '…'; })
+        .fileNamePreview(fileNameValues(), today());
+    }, 250);
+  }
+
+  function labelDateFormats() {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const y = d.getFullYear();
+    const examples = { year: String(y), monthYear: mm + '.' + y, full: mm + '.' + dd + '.' + y, sortable: y + '-' + mm + '-' + dd };
+    const names = { year: 'Year', monthYear: 'Month and year', full: 'Full date', sortable: 'Sortable full date' };
+    Array.from($('dateFormat').options).forEach((o) => { o.textContent = names[o.value] + ' (' + examples[o.value] + ')'; });
+  }
+
+  function syncControls() {
+    $('dateFormat').disabled = !$('includeDate').checked;
+    $('sortableHint').classList.toggle('hidden', !$('includeDate').checked);
+    $('folderLink').disabled = !document.querySelector('input[name=folder][value=custom]').checked;
+    updatePreview();
+  }
+
+  ['includeCompany', 'includeRole', 'includeDate', 'dateFormat'].forEach((id) => $(id).addEventListener('change', syncControls));
+  $('base').addEventListener('input', updatePreview);
+  document.querySelectorAll('input[name=folder]').forEach((r) => r.addEventListener('change', syncControls));
+  $('scanBtn').addEventListener('click', () => scan(false));
+  $('resumeLink').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') scan(false); });
+  // A new link: the old scan's choices belong to the old resume.
+  $('resumeLink').addEventListener('input', () => { rows = null; $('scan').classList.add('hidden'); });
+
+  // ---- Save ---------------------------------------------------------------
+  function showSave(message, isError) {
+    $('saveStatus').textContent = message;
+    $('saveStatus').style.color = isError ? 'var(--bad)' : 'var(--good)';
+  }
+
+  $('saveBtn').addEventListener('click', () => {
+    const custom = document.querySelector('input[name=folder][value=custom]').checked;
+    if (!$('resumeLink').value.trim()) { showSave('Paste the link to your resume first.', true); return; }
+    if (custom && !$('folderLink').value.trim()) { showSave('Paste the folder link, or choose Tailored resumes.', true); return; }
+    $('saveBtn').disabled = true;
+    showSave('Saving…', false);
+    google.script.run
+      .withSuccessHandler(() => {
+        $('saveBtn').disabled = false;
+        showSave('Saved. Next: Shortlist → Tailor resume.', false);
+        if (!rows) scan(false);
+      })
+      .withFailureHandler((e) => { $('saveBtn').disabled = false; showSave(cleanError(e), true); })
+      .saveSettingsFromDialog({
+        resumeLink: $('resumeLink').value.trim(),
+        level: document.querySelector('input[name=level]:checked').value,
+        fileName: fileNameValues(),
+        useDefaultFolder: !custom,
+        folderLink: $('folderLink').value.trim(),
+        rows: rows,
+      });
+  });
+
+  $('closeBtn').addEventListener('click', () => google.script.host.close());
+</script>
+</body>
+</html>

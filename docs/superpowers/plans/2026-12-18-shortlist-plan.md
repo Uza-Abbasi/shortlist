@@ -36,7 +36,7 @@ parseResume(lines, prefs)              // → model
 //             container: string,      // equal for lines in the same body or table cell, e.g. 'body', 't1.r0.c0'
 //             inlineFormatting: bool }]
 //   prefs: { locked: string[], ignored: string[], included: string[] }   // header keys; included = marked "is a job"
-//   model: { jobs: [{ id, header, key, locked, removable,
+//   model: { jobs: [{ id, header, key, locked, removable, included,   // included: under Education etc. but saved as a job
 //                     headerLines: [i],
 //                     labels: [{ i, text, bulletIds }],                     // bulletIds can be [] from the start
 //                     bullets: [{ id, text, marker, i, hasInlineFormatting }], // marker: '' or the typed symbol, e.g. '• '

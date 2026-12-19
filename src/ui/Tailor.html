@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <?!= includeHtml('ui/Styles') ?>
+  <style>
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .steps { display: flex; gap: 18px; margin: 10px 0 4px; color: var(--muted); font-size: 12.5px; }
+    .steps .on { color: var(--accent); font-weight: 600; }
+    .job { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0; overflow: hidden; }
+    .jobhead { background: var(--soft); padding: 10px 14px; display: flex; gap: 10px; align-items: center; }
+    .jobhead h3 { flex: 1; }
+    .jobnote { padding: 8px 14px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+    .jobnote .grow { flex: 1; }
+    .jobnote.suggest { background: var(--warn-soft); }
+    .jobnote.out { background: var(--bad-soft); color: var(--bad); }
+    .label { padding: 8px 14px 0; border-top: 1px solid var(--line); color: var(--muted); font-style: italic; }
+    .card { padding: 10px 14px; border-top: 1px solid var(--line); display: flex; gap: 14px; }
+    .label + .card { border-top: 0; }
+    .card .main { flex: 1; min-width: 0; }
+    .card .acts { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; max-width: 270px; }
+    .card.changed { background: #fbfcff; }
+    .kind { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+      padding: 1px 8px; border-radius: 10px; margin-right: 6px; }
+    .kind.rewrite { background: var(--accent-soft); color: var(--accent); }
+    .kind.remove { background: var(--bad-soft); color: var(--bad); }
+    .kind.keep { background: var(--soft); color: var(--muted); }
+    .kind.edit { background: var(--good-soft); color: var(--good); }
+    .reason { color: var(--muted); font-size: 12.5px; }
+    .text { margin-top: 4px; }
+    del { color: var(--muted); }
+    .flag { font-size: 12.5px; color: var(--warn); margin-top: 4px; }
+    .flag b { font-weight: 600; }
+    .status { font-size: 12.5px; font-weight: 600; color: var(--good); padding-top: 3px; }
+    .status.out { color: var(--bad); }
+    .status.kept { color: var(--muted); }
+    .chip { font-size: 11.5px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; color: var(--muted); }
+    .panel { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+    .panel h3 { margin-bottom: 6px; }
+    .panel ol, .panel ul { margin: 6px 0; padding-left: 22px; }
+    .panel li { margin: 4px 0; }
+    .cutrow { display: flex; gap: 10px; align-items: center; }
+    .cutrow .grow { flex: 1; }
+    summary { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="busy" class="busy"><div class="spinner"></div><span id="busyText">Reading your resume…</span></div>
+
+  <!-- Problems loading -->
+  <div id="needsSetup" class="hidden">
+    <h2>Set up Shortlist first</h2>
+    <p id="setupMessage"></p>
+    <button class="primary" onclick="google.script.run.showSettings()">Open Settings</button>
+  </div>
+  <div id="loadError" class="hidden">
+    <h2>Shortlist couldn't read your resume</h2>
+    <div id="loadMessage" class="box error"></div>
+    <div class="row">
+      <button onclick="google.script.run.showSettings()">Open Settings</button>
+      <button class="primary" onclick="location.reload()">Try again</button>
+    </div>
+  </div>
+
+  <div id="steps" class="steps hidden">
+    <span data-step="stepJob">1 · The job</span><span data-step="stepAsk">2 · Ask your AI</span>
+    <span data-step="stepReview">3 · Review</span><span data-step="stepDone">4 · Done</span>
+  </div>
+
+  <!-- 1. The job -->
+  <div id="stepJob" class="hidden">
+    <p class="hint">Tailoring <b id="resumeName"></b> (<span id="resumeCounts"></span>). The original is never changed.</p>
+    <div class="two">
+      <label class="field"><span id="companyLabel">Company</span><input type="text" id="company" autocomplete="off"></label>
+      <label class="field"><span id="roleLabel">Job title</span><input type="text" id="role" autocomplete="off"></label>
+    </div>
+    <label class="field"><span>Job description</span>
+      <textarea id="jd" rows="13" placeholder="Paste the whole job posting here"></textarea></label>
+    <p style="font-weight:500;margin-top:14px">What may the AI suggest?</p>
+    <label class="choice"><input type="radio" name="level" value="2">
+      <span><b>Bullets and whole jobs</b> <span class="hint">— rewrite or remove bullets, and remove jobs that don't fit</span></span></label>
+    <label class="choice"><input type="radio" name="level" value="1">
+      <span><b>Bullets only</b> <span class="hint">— every job stays</span></span></label>
+    <div id="jobError" class="box error hidden"></div>
+  </div>
+
+  <!-- 2. Ask your AI -->
+  <div id="stepAsk" class="hidden">
+    <h2>1. Copy the prompt</h2>
+    <p class="hint">It holds the job description, the jobs and bullets from your resume, and Shortlist's rules (no made-up facts, no inflated roles).</p>
+    <textarea id="prompt" rows="4" readonly></textarea>
+    <div class="row" style="margin-top:6px"><button class="primary" id="copyPrompt">Copy prompt</button><span id="copyStatus" class="hint"></span></div>
+
+    <h2>2. Paste it into any AI chatbot</h2>
+    <p>A free account works:
+      <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>,
+      <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>,
+      <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>, or any other.
+      Start a new chat for each application.</p>
+
+    <h2>3. Paste its whole reply here</h2>
+    <p class="hint">Use the chatbot's copy button under its answer, so nothing is missed.</p>
+    <textarea id="reply" rows="9" placeholder="Paste the AI's reply here"></textarea>
+    <div id="replyError" class="box error hidden">
+      <p id="replyMessage"></p>
+      <div id="fixupBlock" class="hidden">
+        <p>Send this message in the same chat, then paste the new reply above:</p>
+        <textarea id="fixup" rows="3" readonly></textarea>
+        <div class="row" style="margin-top:6px"><button id="copyFixup">Copy fix-up message</button><span id="fixupStatus" class="hint"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Review -->
+  <div id="stepReview" class="hidden">
+    <div id="reviewTop"></div>
+    <div id="cutPanel"></div>
+    <div id="jobsList"></div>
+  </div>
+
+  <!-- 4. Done -->
+  <div id="stepDone" class="hidden">
+    <div class="box good" style="margin-top:16px"><b>Your tailored resume is ready.</b> Your original resume wasn't changed.</div>
+    <p style="font-size:15px;margin-top:14px"><b id="doneName"></b></p>
+    <ul>
+      <li><a id="docLink" target="_blank" rel="noopener">Open the Google Doc</a></li>
+      <li><a id="pdfLink" target="_blank" rel="noopener">Open the PDF</a></li>
+      <li><a id="folderLink" target="_blank" rel="noopener">Open the folder</a></li>
+    </ul>
+    <p id="formatNote" class="hint hidden">Some rewritten bullets had bold, italic or a link in the original. The new text is plain, so add that back in the Doc if you want it (then download a new PDF from File → Download).</p>
+    <p class="hint">Check the Doc before you send it: page breaks and spacing can shift when bullets are removed.</p>
+  </div>
+
+  <!-- Footers, one per step -->
+  <div id="footJob" class="footer hidden">
+    <button id="manualBtn">Skip the AI and edit by hand</button>
+    <span class="grow"></span>
+    <button class="primary" id="toAsk">Next: get suggestions</button>
+  </div>
+  <div id="footAsk" class="footer hidden">
+    <button id="askBack">Back</button>
+    <span class="grow"></span>
+    <button class="primary" id="checkBtn">Check reply</button>
+  </div>
+  <div id="footReview" class="footer hidden">
+    <button id="reviewBack">Back</button>
+    <span id="counts" class="grow hint"></span>
+    <button class="primary" id="generateBtn">Generate Doc and PDF</button>
+  </div>
+  <div id="footDone" class="footer hidden">
+    <span class="grow"></span>
+    <button onclick="google.script.host.close()">Close</button>
+    <button class="primary" id="againBtn">Tailor another</button>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const STEPS = { stepJob: 'footJob', stepAsk: 'footAsk', stepReview: 'footReview', stepDone: 'footDone', needsSetup: null, loadError: null };
+  const FLAGS = {
+    'new-number': ['Check: new number', "a number here isn't in your original bullet. Make sure it's true."],
+    'number-changed': ['Check: number changed or dropped', 'a number from your original is missing or written differently.'],
+    'stronger-role': ['Check: stronger role', 'this makes your part sound bigger than the original did. Make sure it\'s accurate.'],
+    'longer': ['Check: longer than original', 'more than 30% longer, which takes more space.'],
+    'formatting': ['Formatting note', 'your original had bold, italic or a link. The new text will be plain; you can add it back in the Doc.'],
+    'skipped': ['Note', 'the AI skipped this bullet, so it stays as it is.'],
+  };
+
+  // Everything about this application.
+  const S = { data: null, model: null, level: 2, manual: false, result: null, marks: {}, jobs: {}, bullets: {} };
+
+  // ---- Helpers --------------------------------------------------------------
+  function el(tag, props, kids) {
+    const e = document.createElement(tag);
+    Object.keys(props || {}).forEach((k) => {
+      if (k === 'text') e.textContent = props[k];
+      else if (k === 'class') e.className = props[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] === true) e.setAttribute(k, '');
+      else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach((c) => { if (c != null && c !== false) e.append(c); });
+    return e;
+  }
+  function busy(text) { $('busyText').textContent = text || ''; $('busy').classList.toggle('hidden', !text); }
+  function cleanError(e) { return String((e && e.message) || e).replace(/^(Exception|Error):\s*/, ''); }
+  function plural(n, word, many) { return n + ' ' + (n === 1 ? word : (many || word + 's')); }
+  function show(step) {
+    Object.keys(STEPS).forEach((id) => {
+      $(id).classList.toggle('hidden', id !== step);
+      if (STEPS[id]) $(STEPS[id]).classList.toggle('hidden', id !== step);
+    });
+    $('steps').classList.toggle('hidden', !STEPS[step]);
+    document.querySelectorAll('#steps span').forEach((s) => s.classList.toggle('on', s.dataset.step === step));
+    window.scrollTo(0, 0);
+  }
+  function run(name, args, onOk, busyText) {
+    if (busyText) busy(busyText);
+    const runner = google.script.run
+      .withSuccessHandler((r) => { busy(''); onOk(r); })
+      .withFailureHandler((e) => { busy(''); alertBox(cleanError(e)); });
+    runner[name](...args);
+  }
+  function alertBox(message) {
+    const box = el('div', { class: 'box error', style: 'position:fixed;left:16px;right:16px;bottom:64px;z-index:5' }, [
+      el('span', { text: message + ' ' }), el('button', { class: 'small', text: 'OK', onclick: () => box.remove() })]);
+    document.body.append(box);
+  }
+  // Selects the text and copies it (risk check S1: the clipboard API is blocked in dialogs).
+  function copyFrom(textarea, status, done) {
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    status.textContent = ok ? done : 'Press Cmd+C (Ctrl+C on Windows) to copy the selected text.';
+  }
+  function today() { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }; }
+
+  // ---- 1. Load and the job --------------------------------------------------
+  function load() {
+    google.script.run
+      .withSuccessHandler((data) => {
+        busy('');
+        if (data.needsSetup) { $('setupMessage').textContent = data.message; show('needsSetup'); return; }
+        S.data = data;
+        S.model = data.model;
+        const bullets = data.model.jobs.reduce((n, j) => n + j.bullets.length, 0);
+        $('resumeName').textContent = data.resumeName;
+        $('resumeCounts').textContent = plural(data.model.jobs.length, 'job') + ', ' + plural(bullets, 'bullet');
+        $('companyLabel').textContent = data.fileName.includeCompany ? 'Company (used in the file name)' : 'Company (optional)';
+        $('roleLabel').textContent = data.fileName.includeRole ? 'Job title (used in the file name)' : 'Job title (optional)';
+        if (!document.querySelector('input[name=level]:checked')) {
+          document.querySelector('input[name=level][value="' + data.level + '"]').checked = true;
+        }
+        show('stepJob');
+        $('company').focus();
+      })
+      .withFailureHandler((e) => { busy(''); $('loadMessage').textContent = cleanError(e); show('loadError'); })
+      .tailorDialogData();
+  }
+
+  function jobProblem(needDescription) {
+    const f = S.data.fileName;
+    if (f.includeCompany && !$('company').value.trim()) return 'Add the company name: it\'s part of the file name (you can change that in Settings).';
+    if (f.includeRole && !$('role').value.trim()) return 'Add the job title: it\'s part of the file name (you can change that in Settings).';
+    if (needDescription && !$('jd').value.trim()) return 'Paste the job description.';
+    return '';
+  }
+  function checkJob(needDescription) {
+    const problem = jobProblem(needDescription);
+    $('jobError').textContent = problem;
+    $('jobError').classList.toggle('hidden', !problem);
+    S.level = Number(document.querySelector('input[name=level]:checked').value) === 1 ? 1 : 2;
+    return !problem;
+  }
+
+  $('toAsk').addEventListener('click', () => {
+    if (!checkJob(true)) return;
+    S.manual = false;
+    run('promptFor', [{ model: S.model, jobDescription: $('jd').value.trim(), company: $('company').value.trim(),
+      role: $('role').value.trim(), level: S.level }], (prompt) => {
+      $('prompt').value = prompt;
+      $('copyStatus').textContent = '';
+      show('stepAsk');
+    }, 'Building the prompt…');
+  });
+
+  $('manualBtn').addEventListener('click', () => {
+    if (!checkJob(false)) return;
+    S.manual = true;
+    S.result = null;
+    S.marks = {};
+    startReview();
+  });
+
+  // ---- 2. Ask your AI -----------------------------------------------------
+  $('copyPrompt').addEventListener('click', () => copyFrom($('prompt'), $('copyStatus'), 'Copied. Now paste it into your chatbot.'));
+  $('copyFixup').addEventListener('click', () => copyFrom($('fixup'), $('fixupStatus'), 'Copied.'));
+  $('askBack').addEventListener('click', () => show('stepJob'));
+
+  $('checkBtn').addEventListener('click', () => {
+    const reply = $('reply').value;
+    $('replyError').classList.add('hidden');
+    if (!reply.trim()) { replyProblem("Paste the AI's reply first.", false); return; }
+    run('checkReplyFor', [{ reply, model: S.model, level: S.level }], (r) => {
+      if (!r.result.ok) {
+        replyProblem(r.result.reason === 'empty' ? "Paste the AI's reply first." :
+          "That reply wasn't in the expected format, or it didn't mention your bullets.", r.result.reason !== 'empty');
+        return;
+      }
+      S.result = r.result;
+      S.marks = r.marks;
+      startReview();
+    }, 'Checking the reply…');
+  });
+
+  function replyProblem(message, offerFixup) {
+    $('replyMessage').textContent = message;
+    $('fixupBlock').classList.toggle('hidden', !offerFixup);
+    $('replyError').classList.remove('hidden');
+    if (offerFixup && !$('fixup').value) run('fixupMessage', [], (m) => { $('fixup').value = m; });
+  }
+
+  // ---- 3. Review ------------------------------------------------------------
+  function startReview() {
+    S.jobs = {};
+    S.bullets = {};
+    S.model.jobs.forEach((job) => {
+      const js = S.result ? S.result.jobs[job.id] : null;
+      S.jobs[job.id] = { suggested: !!js && js.action === 'remove', reason: js ? js.reason : '', choice: null };
+      job.bullets.forEach((b) => {
+        const s = S.result ? S.result.bullets[b.id] : null;
+        S.bullets[b.id] = { kind: s ? s.action : 'keep', text: s ? s.text : '', reason: s ? s.reason : '',
+          flags: s ? s.flags : [], choice: null, edit: '', editing: false };
+      });
+    });
+    renderTop();
+    renderCut();
+    $('jobsList').innerHTML = '';
+    S.model.jobs.forEach((job) => $('jobsList').append(renderJob(job)));
+    renderCounts();
+    show('stepReview');
+  }
+
+  function canRemoveJob(job) { return S.level === 2 && !job.locked && job.removable; }
+  function jobRemoved(id) { const c = S.jobs[id].choice; return c === 'accept' || c === 'remove'; }
+
+  // What will happen to a bullet: null (unchanged), a rewrite, or a removal.
+  function bulletDecision(b) {
+    const st = S.bullets[b.id];
+    if (st.choice === 'edit') return { action: 'rewrite', text: st.edit };
+    if (st.choice === 'accept' && st.kind === 'rewrite') return { action: 'rewrite', text: st.text };
+    if ((st.choice === 'accept' && st.kind === 'remove') || st.choice === 'remove') return { action: 'remove' };
+    return null;
+  }
+
+  function renderTop() {
+    const top = $('reviewTop');
+    top.innerHTML = '';
+    if (S.manual) {
+      top.append(el('div', { class: 'box notice' }, [el('b', { text: 'Editing by hand. ' }),
+        el('span', { text: 'Every bullet starts as it is. Edit or remove what you want, then generate.' })]));
+      return;
+    }
+    const r = S.result;
+    const n = { rewrite: 0, remove: 0 };
+    Object.keys(r.bullets).forEach((id) => { if (n[r.bullets[id].action] !== undefined) n[r.bullets[id].action]++; });
+    const jobsOut = Object.keys(r.jobs).filter((id) => r.jobs[id].action === 'remove').length;
+    const parts = [plural(n.rewrite, 'rewrite'), plural(n.remove, 'bullet removal')];
+    if (S.level === 2) parts.push(plural(jobsOut, 'job removal'));
+    top.append(el('div', { class: 'box notice' }, [el('b', { text: 'The AI suggested ' + parts.join(', ') + '. ' }),
+      el('span', { text: 'Nothing changes unless you accept it. Added words are highlighted.' })]));
+
+    if (r.warnings.length) {
+      top.append(el('details', { class: 'panel' }, [
+        el('summary', { text: plural(r.warnings.length, 'note') + ' about the reply (Shortlist ignored the parts that broke its rules)' }),
+        el('ul', {}, r.warnings.map((w) => el('li', { text: w })))]));
+    }
+    if (r.gaps.length) {
+      top.append(el('div', { class: 'panel' }, [
+        el('h3', { text: 'What the posting asks for that your resume doesn\'t show' }),
+        el('ul', {}, r.gaps.map((g) => el('li', {}, [el('b', { text: g.requirement }), g.reason ? el('span', { text: ' — ' + g.reason }) : null]))),
+        el('p', { class: 'hint', text: 'If you have this experience, you can add it to your resume yourself. Adding notes here for the AI comes after the beta.' })]));
+    }
+  }
+
+  function renderCut() {
+    const panel = $('cutPanel');
+    panel.innerHTML = '';
+    if (S.manual || !S.result.cutFirst.length) return;
+    const items = S.result.cutFirst.map((id) => {
+      const job = S.model.jobs.find((j) => j.id === id || id.indexOf(j.id + '.') === 0);
+      if (!job) return null;
+      const bullet = job.bullets.find((b) => b.id === id);
+      const gone = jobRemoved(job.id) || (bullet && bulletDecision(bullet) && bulletDecision(bullet).action === 'remove');
+      const label = bullet ? el('span', {}, [el('span', { text: '“' + bullet.text + '”' }), el('span', { class: 'hint', text: ' — ' + shortHeader(job) })])
+        : el('span', {}, [el('b', { text: 'Whole job: ' }), el('span', { text: job.header })]);
+      const act = gone
+        ? el('span', { class: 'status out', text: jobRemoved(job.id) && bullet ? 'Removed with its job' : 'Removed' })
+        : el('button', { class: 'small danger', text: 'Remove', onclick: () => {
+            if (bullet) { const st = S.bullets[bullet.id]; st.choice = st.kind === 'remove' ? 'accept' : 'remove'; st.editing = false; }
+            else S.jobs[job.id].choice = S.jobs[job.id].suggested ? 'accept' : 'remove';
+            refresh(job);
+          } });
+      return el('li', {}, [el('div', { class: 'cutrow' }, [el('span', { class: 'grow' }, [label]), act])]);
+    }).filter(Boolean);
+    panel.append(el('div', { class: 'panel' }, [
+      el('h3', { text: 'Need space? Cut these first' }),
+      el('p', { class: 'hint', text: 'Ranked by the AI, least important for this posting first.' }),
+      el('ol', {}, items)]));
+  }
+
+  function shortHeader(job) { return job.header.split(' · ')[0]; }
+
+  function refresh(job) {
+    const old = $('job-' + job.id);
+    old.replaceWith(renderJob(job));
+    renderCut();
+    renderCounts();
+  }
+
+  function renderJob(job) {
+    const j = S.jobs[job.id];
+    const removed = jobRemoved(job.id);
+    const section = el('div', { class: 'job', id: 'job-' + job.id });
+    section.append(el('div', { class: 'jobhead' }, [
+      el('h3', { text: job.header }),
+      job.locked ? el('span', { class: 'chip', text: 'Always keep' }) : null,
+      !removed && !j.suggested && canRemoveJob(job) && j.choice !== 'reject'
+        ? el('button', { class: 'small danger', text: 'Remove job', onclick: () => { j.choice = 'remove'; refresh(job); } }) : null,
+    ]));
+
+    if (j.suggested && j.choice === null) {
+      section.append(el('div', { class: 'jobnote suggest' }, [
+        el('span', { class: 'grow' }, [el('b', { text: 'The AI suggests removing this whole job. ' }), el('span', { text: j.reason })]),
+        el('button', { class: 'small danger', text: 'Remove job', onclick: () => { j.choice = 'accept'; refresh(job); } }),
+        el('button', { class: 'small', text: 'Keep job', onclick: () => { j.choice = 'reject'; refresh(job); } })]));
+    } else if (removed) {
+      section.append(el('div', { class: 'jobnote out' }, [
+        el('span', { class: 'grow' }, [el('b', { text: 'This job will be removed' }),
+          el('span', { text: ', with its ' + plural(job.bullets.length, 'bullet') + '.' })]),
+        el('button', { class: 'small', text: 'Undo', onclick: () => { j.choice = null; refresh(job); } })]));
+      return section;
+    } else if (j.suggested && j.choice === 'reject') {
+      section.append(el('div', { class: 'jobnote' }, [
+        el('span', { class: 'grow hint', text: 'You kept this job. (The AI suggested removing it: ' + j.reason + ')' }),
+        el('button', { class: 'small', text: 'Undo', onclick: () => { j.choice = null; refresh(job); } })]));
+    }
+
+    const labelAt = {};
+    job.labels.forEach((l) => { if (l.bulletIds.length) labelAt[l.bulletIds[0]] = l.text; });
+    job.bullets.forEach((b) => {
+      if (labelAt[b.id]) section.append(el('div', { class: 'label', text: labelAt[b.id] }));
+      section.append(renderBullet(job, b));
+    });
+    return section;
+  }
+
+  function marked(id, fallback) {
+    const segs = S.marks[id];
+    if (!segs) return [document.createTextNode(fallback)];
+    return segs.map((s) => (s.added ? el('mark', { text: s.text }) : document.createTextNode(s.text)));
+  }
+
+  function renderBullet(job, b) {
+    const st = S.bullets[b.id];
+    const dec = bulletDecision(b);
+    const main = el('div', { class: 'main' });
+    const acts = el('div', { class: 'acts' });
+    const card = el('div', { class: 'card' + (dec ? ' changed' : '') }, [main, acts]);
+    const redo = () => refresh(job);
+
+    const kindLabel = st.choice === 'edit' ? ['edit', 'Your edit'] : st.kind === 'rewrite' ? ['rewrite', 'Rewrite']
+      : st.kind === 'remove' ? ['remove', 'Remove'] : ['keep', 'Keep'];
+    const head = el('div', {}, [el('span', { class: 'kind ' + kindLabel[0], text: kindLabel[1] })]);
+    if (st.reason && st.choice !== 'edit') head.append(el('span', { class: 'reason', text: st.reason }));
+    main.append(head);
+
+    if (st.editing) {
+      const box = el('textarea', { rows: 3, oninput: (ev) => { st.edit = ev.target.value; } });
+      box.value = st.edit;
+      main.append(el('div', { class: 'text' }, [box]));
+      if (b.hasInlineFormatting) main.append(flagLine('formatting'));
+      acts.append(
+        el('button', { class: 'small primary', text: 'Done', onclick: () => {
+          const text = st.edit.replace(/\s+/g, ' ').trim();
+          st.editing = false;
+          st.edit = text;
+          if (!text || text === b.text) st.choice = st.kind === 'rewrite' ? 'reject' : null;
+          else if (st.kind === 'rewrite' && text === st.text) st.choice = 'accept';
+          else st.choice = 'edit';
+          redo();
+        } }),
+        el('button', { class: 'small', text: 'Cancel', onclick: () => { st.editing = false; redo(); } }));
+      setTimeout(() => box.focus(), 0);
+      return card;
+    }
+
+    const startEdit = () => {
+      st.edit = st.choice === 'edit' ? st.edit : st.kind === 'rewrite' && st.choice !== 'reject' ? st.text : b.text;
+      st.editing = true;
+      redo();
+    };
+
+    if (dec && dec.action === 'remove') {
+      main.append(el('div', { class: 'text' }, [el('del', { text: b.text })]));
+      acts.append(el('span', { class: 'status out', text: 'Will be removed' }),
+        el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
+    } else if (st.choice === 'edit') {
+      main.append(el('div', { class: 'text' }, [el('del', { text: b.text })]), el('div', { class: 'text', text: st.edit }));
+      if (b.hasInlineFormatting) main.append(flagLine('formatting'));
+      acts.append(el('span', { class: 'status', text: 'Edited' }),
+        el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
+        el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
+    } else if (st.kind === 'rewrite' && st.choice !== 'reject') {
+      main.append(el('div', { class: 'text' }, [el('del', { text: b.text })]), el('div', { class: 'text' }, marked(b.id, st.text)));
+      st.flags.forEach((f) => main.append(flagLine(f)));
+      if (st.choice === 'accept') {
+        acts.append(el('span', { class: 'status', text: 'Accepted' }),
+          el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
+      } else {
+        acts.append(el('button', { class: 'small primary', text: 'Accept', onclick: () => { st.choice = 'accept'; redo(); } }),
+          el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
+          el('button', { class: 'small', text: 'Reject', onclick: () => { st.choice = 'reject'; redo(); } }));
+      }
+    } else {
+      main.append(el('div', { class: 'text', text: b.text }));
+      if (st.kind === 'rewrite') main.append(el('div', { class: 'reason', text: 'You rejected the rewrite: “' + st.text + '”' }));
+      st.flags.filter((f) => f === 'skipped').forEach((f) => main.append(flagLine(f)));
+      if (st.kind === 'remove' && st.choice === 'reject') {
+        acts.append(el('span', { class: 'status kept', text: 'Kept' }),
+          el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
+      } else if (st.kind === 'remove') {
+        acts.append(el('button', { class: 'small danger', text: 'Remove', onclick: () => { st.choice = 'accept'; redo(); } }),
+          el('button', { class: 'small', text: 'Keep', onclick: () => { st.choice = 'reject'; redo(); } }));
+      } else {
+        if (st.choice === 'reject') acts.append(el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
+        acts.append(el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
+          el('button', { class: 'small danger', text: 'Remove', onclick: () => { st.choice = 'remove'; redo(); } }));
+      }
+    }
+    return card;
+  }
+
+  function flagLine(code) {
+    const f = FLAGS[code];
+    return f ? el('div', { class: 'flag' }, [el('b', { text: f[0] + ': ' }), el('span', { text: f[1] })]) : null;
+  }
+
+  function tally() {
+    const t = { rewrites: 0, removals: 0, jobs: 0, pending: 0, editing: 0, formatting: false };
+    S.model.jobs.forEach((job) => {
+      const j = S.jobs[job.id];
+      if (jobRemoved(job.id)) { t.jobs++; return; }
+      if (j.suggested && j.choice === null) t.pending++;
+      job.bullets.forEach((b) => {
+        const st = S.bullets[b.id];
+        const d = bulletDecision(b);
+        if (st.editing) t.editing++;
+        if (d && d.action === 'rewrite') { t.rewrites++; if (b.hasInlineFormatting) t.formatting = true; }
+        else if (d) t.removals++;
+        if (st.choice === null && st.kind !== 'keep') t.pending++;
+      });
+    });
+    return t;
+  }
+
+  function renderCounts() {
+    const t = tally();
+    const parts = [];
+    if (t.rewrites) parts.push(plural(t.rewrites, 'rewrite'));
+    if (t.removals) parts.push(plural(t.removals, 'bullet') + ' removed');
+    if (t.jobs) parts.push(plural(t.jobs, 'job') + ' removed');
+    let text = parts.length ? 'Changes: ' + parts.join(' · ') : 'No changes yet';
+    if (t.pending) text += ' · ' + plural(t.pending, 'suggestion') + ' not decided (they stay as they are)';
+    $('counts').textContent = text;
+  }
+
+  $('reviewBack').addEventListener('click', () => show(S.manual ? 'stepJob' : 'stepAsk'));
+
+  // ---- 4. Generate ----------------------------------------------------------
+  $('generateBtn').addEventListener('click', () => {
+    const t = tally();
+    if (t.editing) { alertBox('Finish editing first: click Done or Cancel on the bullet you are editing.'); return; }
+    const decisions = { jobs: {}, bullets: {} };
+    S.model.jobs.forEach((job) => {
+      if (jobRemoved(job.id)) { decisions.jobs[job.id] = 'remove'; return; }
+      job.bullets.forEach((b) => { const d = bulletDecision(b); if (d) decisions.bullets[b.id] = d; });
+    });
+    run('generateTailored', [{ model: S.model, decisions, company: $('company').value.trim(), role: $('role').value.trim(), today: today() }],
+      (r) => {
+        $('doneName').textContent = r.name;
+        $('docLink').href = r.docUrl;
+        $('pdfLink').href = r.pdfUrl;
+        $('folderLink').href = r.folderUrl;
+        $('folderLink').textContent = 'Open the folder (' + r.folderName + ')';
+        $('formatNote').classList.toggle('hidden', !t.formatting);
+        show('stepDone');
+      }, 'Creating your tailored Doc and PDF… this can take 20 seconds');
+  });
+
+  $('againBtn').addEventListener('click', () => {
+    ['company', 'role', 'jd', 'reply', 'prompt', 'fixup'].forEach((id) => { $(id).value = ''; });
+    $('replyError').classList.add('hidden');
+    busy('Reading your resume…');
+    load();
+  });
+
+  load();
+</script>
+</body>
+</html>

@@ -89,7 +89,7 @@ function scanSummary_(resumeId, prefs) {
     bulletCount: model.jobs.reduce((n, j) => n + j.bullets.length, 0),
     rows: model.jobs.map((j) => ({
       key: j.key, header: j.header, bullets: j.bullets.length, labels: j.labels.map((l) => l.text),
-      keep: j.locked, notJob: false, auto: false,
+      keep: j.locked, notJob: false, auto: j.included,
     })).concat(model.ignored.map((x) => ({
       key: x.key, header: x.header, bullets: null, labels: [], keep: false, notJob: true, auto: x.auto,
     }))),
