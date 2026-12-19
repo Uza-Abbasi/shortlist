@@ -232,15 +232,15 @@ The user asked for a beta on GitHub sooner rather than later. The beta is the **
 
 ## Phase 3 — Google parts and screens
 
-**Carried over from the Phase 2 and beta reviews:** all fixed on the `post-beta` branch (2026-12-18/19), except the 1366×768 / 125% zoom check of the Tailor dialog, which needs a real laptop screen. The 20,000-stray-"{" scan time (about 0.5 s) stays a known minor.
+**Carried over from the Phase 2 and beta reviews:** all fixed on the `post-beta` branch (2026-12-18/19). The Tailor dialog at 125% zoom was checked by the user on 2026-12-19: every button can be reached. The 20,000-stray-"{" scan time (about 0.5 s) stays a known minor.
 
 **Post-beta branch (2026-12-19), done:** Gemini mode (T3.4), gap notes with Update suggestions and Adds, the permission re-check (T3.0), Summary/Education/Skills as background (issue 7), a software/tech example resume with re-captured replies, and a final whole-branch review with one fix pass.
 
 **Still open after the post-beta branch:**
 - Gemini: new AI Studio keys ("AQ.") get 401 `ACCESS_TOKEN_TYPE_UNSUPPORTED` from Google (a known Google-side problem), so the live request and the Fast-vs-Thorough comparison for `docs/risk-checks.md` wait for a working key.
-- Docs checks for the user: revoke access and grant only some permissions (does `requireAllScopes` re-prompt from the Docs menu?); the Tailor dialog at 1366×768 / 125% zoom.
+- Checked by the user on 2026-12-19: after access was removed and only some permissions were granted, Shortlist asked for the missing one again.
 - Review minors, deferred: an Add for a job with no bullets is accepted then dropped; a stale carry flag can reach edit-by-hand; paste-mode Update clears the reply with no "Back to review"; any copy failure into a chosen folder is blamed on the folder; the Settings message after Replace key + Save with nothing pasted; a fetch timeout reads as a network error; no writer test with a rewrite, an add and a last-bullet removal on one job; after a failed Gemini Update, Copy prompt instead leaves the old reply in the box; an edited Add is lost if the AI rewords that Add.
-- Decision for the user: education entries set aside automatically as Not a job are always sent as background.
+- Later, low priority (the user's call, 2026-12-19): a way to stop education entries that Shortlist sets aside as Not a job from going to the AI as background. Sending them stays the default.
 - The edit-by-hand review shows a "KEEP" chip on every card, and a removed keep-bullet shows "KEEP" next to "Will be removed".
 
 ### T3.0 Permission check (`Main.js`)
