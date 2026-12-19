@@ -67,14 +67,15 @@ function saveSettingsFromDialog(form) {
   // preview shows and the one every file gets.
   const fileName = Object.assign({}, form.fileName);
   if (!String(fileName.base || '').trim()) fileName.base = baseNameFromLines_(readResume(doc).lines);
-  const old = loadSettings_();
-  const sameResume = old.resumeId === resumeId;
+  // Per-job choices are keyed by job header, so they carry over to a new
+  // resume (or a new version of it) wherever a job's header is the same, just
+  // as they do when the new resume is scanned first.
   return storeSettings_({
     resumeId,
     level: form.level,
     fileName,
     folderId,
-    prefs: form.rows ? prefsFromChoices(form.rows) : sameResume ? old.prefs : {},
+    prefs: form.rows ? prefsFromChoices(form.rows) : loadSettings_().prefs,
   });
 }
 

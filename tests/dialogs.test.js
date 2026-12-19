@@ -40,3 +40,15 @@ test('saving a custom output folder that is in the trash is refused', () => {
   const custom = form('JL Resume', { useDefaultFolder: false, folderLink: 'https://drive.google.com/drive/folders/' + 'b'.repeat(30) });
   assert.throws(() => g.saveSettingsFromDialog(custom), /trash/);
 });
+
+test('changing the resume and saving without a scan keeps the per-job choices, as a scan does', () => {
+  lines = number([P('JORDAN LEE')]);
+  const prefs = { locked: ['northwind homes strategy operations analyst denver co'], ignored: ['state university b s finance'], included: [] };
+  const saved = g.loadSettings_;
+  g.loadSettings_ = () => g.normalizeSettings({ resumeId: 'c'.repeat(30), prefs });
+  try {
+    assert.deepEqual(g.saveSettingsFromDialog(form('JL Resume')).prefs, prefs);
+  } finally {
+    g.loadSettings_ = saved;
+  }
+});

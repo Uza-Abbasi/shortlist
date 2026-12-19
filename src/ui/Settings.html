@@ -226,7 +226,8 @@
   document.querySelectorAll('input[name=folder]').forEach((r) => r.addEventListener('change', syncControls));
   $('scanBtn').addEventListener('click', () => scan(false));
   $('resumeLink').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') scan(false); });
-  // A new link: the old scan's choices belong to the old resume.
+  // A new link: the scan shown belongs to the old resume. Saved per-job
+  // choices still carry over wherever a job's header is the same.
   $('resumeLink').addEventListener('input', () => { rows = null; $('scan').classList.add('hidden'); });
 
   // ---- Save ---------------------------------------------------------------
