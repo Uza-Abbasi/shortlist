@@ -11,7 +11,7 @@ function writeTailored_(settings, input) {
   const folder = outputFolder_(settings, original);
   const f = settings.fileName;
   const name = dedupeName(buildFileName({
-    base: f.base || suggestBaseName(original.getName()),
+    base: f.base || baseNameFromLines_(readResume(openResume_(settings.resumeId)).lines),
     company: input.company,
     role: input.role,
     includeCompany: f.includeCompany,
@@ -43,40 +43,45 @@ function writeTailored_(settings, input) {
   }
 }
 
+// Drive's name searches include the trash, so trashed folders and files are
+// passed over: a file saved into a trashed folder is deleted after 30 days.
 function outputFolder_(settings, original) {
-  if (settings.folderId) {
-    try {
-      const chosen = DriveApp.getFolderById(settings.folderId);
-      chosen.getName();
-      return chosen;
-    } catch (e) {
-      throw new Error(MESSAGES.folder);
-    }
-  }
+  if (settings.folderId) return openFolder_(settings.folderId);
   const parents = original.getParents();
   const parent = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
   const found = parent.getFoldersByName(DEFAULT_FOLDER_NAME);
-  return found.hasNext() ? found.next() : parent.createFolder(DEFAULT_FOLDER_NAME);
+  while (found.hasNext()) {
+    const f = found.next();
+    if (!f.isTrashed()) return f;
+  }
+  return parent.createFolder(DEFAULT_FOLDER_NAME);
 }
 
 // Doc and PDF names together, so the pair always gets the same name.
 function existingNames_(folder) {
   const names = [];
   const files = folder.getFiles();
-  while (files.hasNext()) names.push(files.next().getName().replace(/\.pdf$/i, ''));
+  while (files.hasNext()) {
+    const f = files.next();
+    if (!f.isTrashed()) names.push(f.getName().replace(/\.pdf$/i, ''));
+  }
   return names;
 }
 
 // Risk check S3, method B: insert the new text, then delete the old, so the
 // new text takes on the old text's formatting. It goes inside the longest run
-// of same-format text, so an oddly formatted first word isn't copied. A typed
-// marker ("• ") stays.
+// of same-format text that isn't a link, so an oddly formatted first word or a
+// linked title isn't copied, and any link is dropped. A typed marker ("• ")
+// stays.
 function replaceText_(paragraph, newText, marker) {
   const text = paragraph.editAsText();
   const raw = text.getText();
   const start = textStartAfterMarker(raw, marker);
-  const at = rewriteInsertAt(text.getTextAttributeIndices(), raw.length, start);
+  const runStarts = text.getTextAttributeIndices();
+  const linked = runStarts.filter((k) => k < raw.length && text.getLinkUrl(k));
+  const at = rewriteInsertAt(runStarts, raw.length, start, linked);
   text.insertText(at, newText);
+  if (newText.length) text.setLinkUrl(at, at + newText.length - 1, null);
   const tailFrom = at + newText.length;
   const tailTo = raw.length - 1 + newText.length;
   if (tailTo >= tailFrom) text.deleteText(tailFrom, tailTo);

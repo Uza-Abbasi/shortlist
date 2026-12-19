@@ -1,13 +1,110 @@
 # Shortlist
 
-Tailor any Google Docs resume to a job posting. AI suggests which jobs and bullets to keep, rewrite or remove, and what your resume is missing; you approve every change. Works with any free AI chatbot, or one click with a free Gemini key.
+Tailor your Google Docs resume to a job posting. An AI chatbot suggests which jobs and bullets to keep, rewrite or remove; you approve every change. Shortlist then writes a tailored copy (a Google Doc and a PDF). Your original resume is never changed.
 
-**Status:** in development. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
+It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (tested with free ChatGPT, even signed out). No API key, no code editor.
+
+> **Beta.** The copy-paste flow works end to end. One-click Gemini mode, gap notes and a few other pieces are still to come: see [What's in the beta](#whats-in-the-beta). Please [open an issue](../../issues) if something goes wrong.
+
+## Install
+
+1. **Make a copy of the Shortlist doc:** *link coming with the first release*. Copying the doc copies Shortlist with it, into your own Google Drive.
+2. Open your copy. A **Shortlist** menu appears next to *Help* after a few seconds.
+3. The first time you click a Shortlist menu item, Google asks for permission (once):
+   - *Authorization required* → choose your Google account.
+   - *Google hasn't verified this app* → **Advanced** → **Go to Shortlist (unsafe)**. The warning names your own email address, because your copy of the script belongs to you. Nobody else can run it or see your files.
+   - Tick **Select all** → **Continue**.
+
+### What the permissions are for
+
+| Google calls it | Shortlist uses it to |
+|---|---|
+| See, edit, create, and delete all your Google Docs documents | read your resume and write the tailored copy |
+| See, edit, create, and delete all of your Google Drive files | make the copy, save the PDF and create the "Tailored resumes" folder |
+| Display and run third-party web content in prompts and sidebars inside Google applications | show Shortlist's own pop-up windows |
+| Connect to an external service | nothing yet: it's for the upcoming Gemini mode. Google asks for every permission at once. |
+
+Shortlist never edits your original resume, and in copy-paste mode it sends nothing anywhere. The only text that leaves Google is the prompt you paste into a chatbot yourself.
+
+## Set up (once)
+
+**Shortlist → Settings:**
+
+1. **Your resume:** paste the link to your resume (a Google Doc you can edit) and click **Scan resume**. Check the list of jobs it found:
+   - **Always keep:** the AI won't suggest removing this job, but its bullets can still change.
+   - **Not a job:** Shortlist ignores it and never changes it. Education entries with dates are set aside automatically; untick to include one.
+2. **Default level:**
+   - *Bullets and whole jobs*: the AI may also suggest removing jobs that don't fit the posting.
+   - *Bullets only*: every job stays; only bullets are rewritten or removed.
+
+   You can change it for each application.
+3. **File name:** a base name (e.g. "Jordan Lee Resume"), plus the company, role and date if you want them. A preview shows the result.
+4. **Output folder:** a "Tailored resumes" folder next to your resume, or any folder you paste a link to.
+
+## Tailor your resume (each application)
+
+**Shortlist → Tailor resume:**
+
+1. **The job.** Fill in the company and job title (for the file name), paste the job description, and pick what the AI may suggest: bullets and whole jobs, or bullets only.
+2. **Ask your AI.** Click **Copy prompt**, paste it into any chatbot, then copy its whole reply back into Shortlist and click **Check reply**. If the reply can't be read, Shortlist gives you a short message to send the chatbot so it can fix it.
+
+   Prefer to skip the AI? **Skip the AI and edit by hand** takes you straight to the review screen with every bullet as it is.
+3. **Review.** Every suggestion is a card: **Accept**, **Edit** or **Reject** each rewrite; **Remove** or **Keep** each bullet. Shortlist flags rewrites that add, change or drop a number, or make your role sound bigger, and highlights words the AI added. The AI also ranks what to cut first if you need the resume shorter, with a **Remove** button for each.
+4. **Generate Doc and PDF.** Shortlist makes a tailored copy and a PDF in your output folder and gives you links to both.
+
+**Check the Doc before you send it.** Removing bullets can shift page breaks and spacing.
+
+**Bold and italic text in rewritten bullets.** A rewritten bullet takes the look of most of the original bullet, but bold, italic or links on *part* of the bullet are lost. The review screen tells you when this happens. Add the emphasis back in the tailored Doc by hand, or ask your chatbot which words to bold.
+
+## What's in the beta
+
+Works now:
+- Settings with resume scan, Always keep / Not a job, default level, file name options and output folder.
+- The copy-paste flow with any chatbot, with a fix-up message for unreadable replies.
+- The review screen: rewrites, bullet and job removals, flags for numbers and stronger claims, added-word highlights, warnings and the cut-first list.
+- Edit by hand, without an AI.
+- A tailored Google Doc and PDF, with duplicate names numbered "(2)", "(3)"…
+
+Coming next:
+- **Gemini mode:** one click with a free Gemini API key, instead of copy and paste.
+- **Gap notes:** the AI's list of what the posting asks for and your resume doesn't show is shown read-only for now. Next, you'll be able to add notes ("I did use SQL at my last job") and get suggested bullets.
+- **Better context for the AI:** sending your summary, education and skills too, so the AI doesn't call your degree a gap when it isn't.
+- A permission re-check if a box was left unticked on the permission screen.
+- Setup screenshots and a demo.
+
+## Known limits
+
+- **Table-based resumes:** when Shortlist removes lines from a table (many Google templates use one for layout), rows lose any minimum height the template set, so they shrink to fit what's left.
+- **A line just above the next job** with no blank line between, like "Tools: Excel, SQL", is read as part of the next job's title. You'll see it in the job's title in Settings and on the review screen. If that job is removed, the line goes with it. A blank line between jobs avoids this.
+- **Headings and sub-bullets stay.** Removing every job under a heading leaves the heading; removing a bullet leaves any sub-bullets under it. Remove those in the Doc.
+- **Only work experience is sent to the AI** for now, not your summary, education or skills.
+
+## If the scan finds nothing
+
+Shortlist finds a job by a line with a **date range**, with bullets or short paragraphs under it. If a job is missing:
+
+- **Use a date range,** not a single year: "2021 – Present", "Jan 2021 - Mar 2023", "06/2019 – 08/2020", "Summer 2022" all work. "2021" alone doesn't.
+- **Put the dates on the job's line,** or on the line just above or below the company and title.
+- **Replace template placeholders** like "MONTH 20XX" with real dates.
+- **Text boxes, headers and footers aren't read.** Shortlist reads the main page and tables.
+- **Something that isn't a job was picked up?** Tick **Not a job** for it in Settings.
+
+## Troubleshooting
+
+- **Work or school Google account:** some admins block unverified scripts. Use a personal Gmail account instead.
+- **Several Google accounts signed in to one browser:** Apps Script pop-ups sometimes fail to open. Use a browser profile or a private window signed in to just one account.
+- **"Your resume changed while you were reviewing":** you edited the original resume after starting. Nothing was created; start Tailor resume again.
 
 ## Development
+
+Shortlist is plain Google Apps Script. The pure logic (parser, prompt, reply checker, file names, edit plan) is tested in Node:
 
 ```bash
 npm test
 ```
 
-Tests need Node 20 or later and no other dependencies.
+Tests need Node 20 or later and no other dependencies. To push changes to your own copy, use [clasp](https://github.com/google/clasp) with `rootDir` set to `src`. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
+
+## License
+
+[MIT](LICENSE)

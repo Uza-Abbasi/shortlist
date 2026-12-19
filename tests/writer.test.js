@@ -5,27 +5,36 @@ const assert = require('node:assert/strict');
 const { loadSrc } = require('./helpers/loadSrc');
 
 global.DocumentApp = { ElementType: { TABLE_CELL: 'TABLE_CELL', BODY_SECTION: 'BODY_SECTION' } };
-const { replaceText_, removeParagraph_ } = loadSrc('EditPlan.js', 'ResumeWriter.js');
+const { replaceText_, removeParagraph_, outputFolder_, existingNames_ } =
+  loadSrc('EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
 
-// A paragraph whose characters each carry a font size. Inserted text takes the
-// size of the character before it, as Google Docs does.
+// A paragraph whose characters each carry a font size and a link. Inserted
+// text takes both from the character before it, as Google Docs does.
 function sizedParagraph(runs) {
   let chars = [];
-  runs.forEach(([t, size]) => { for (const ch of t) chars.push({ ch, size }); });
+  runs.forEach(([t, size, link]) => { for (const ch of t) chars.push({ ch, size, link: link || null }); });
   const text = {
     getText: () => chars.map((c) => c.ch).join(''),
     getTextAttributeIndices: () => {
       const out = [];
-      chars.forEach((c, i) => { if (i === 0 || c.size !== chars[i - 1].size) out.push(i); });
+      chars.forEach((c, i) => {
+        if (i === 0 || c.size !== chars[i - 1].size || c.link !== chars[i - 1].link) out.push(i);
+      });
       return out;
     },
+    getLinkUrl: (i) => chars[i].link,
+    setLinkUrl: (from, to, url) => { for (let i = from; i <= to; i++) chars[i].link = url; },
     insertText: (at, s) => {
-      const size = chars[at > 0 ? at - 1 : 0].size;
-      chars = chars.slice(0, at).concat([...s].map((ch) => ({ ch, size })), chars.slice(at));
+      const from = chars[at > 0 ? at - 1 : 0];
+      chars = chars.slice(0, at).concat([...s].map((ch) => ({ ch, size: from.size, link: from.link })), chars.slice(at));
     },
     deleteText: (from, to) => { chars = chars.slice(0, from).concat(chars.slice(to + 1)); },
   };
-  return { editAsText: () => text, sizes: () => [...new Set(chars.map((c) => c.size))], text };
+  return {
+    editAsText: () => text, text,
+    sizes: () => [...new Set(chars.map((c) => c.size))],
+    links: () => [...new Set(chars.map((c) => c.link))],
+  };
 }
 
 test('a rewrite takes the size of most of the old text, not an odd first word', () => {
@@ -60,4 +69,48 @@ test('removing the last line of a table cell clears the row minimum height', () 
   assert.equal(minHeight, 0);
   assert.equal(children.indexOf(para), -1);
   assert.deepEqual(children.map((c) => c.kind), ['job', 'empty']);
+});
+
+test('a rewrite of a bullet with a long link in it is not a link', () => {
+  const p = sizedParagraph([['Wrote ', 10], ['a long linked article title about pricing', 10, 'https://example.com/a'], [' for the blog', 10]]);
+  replaceText_(p, 'Wrote about pricing for the company blog', '');
+  assert.equal(p.text.getText(), 'Wrote about pricing for the company blog');
+  assert.deepEqual(p.links(), [null]);
+});
+
+test('a rewrite of a bullet that is one whole link is not a link', () => {
+  const p = sizedParagraph([['Read my pricing article', 10, 'https://example.com/a']]);
+  replaceText_(p, 'Wrote a pricing article', '');
+  assert.deepEqual(p.links(), [null]);
+});
+
+// Drive fakes: iterators, folders and files.
+const iter = (list) => { let k = 0; return { hasNext: () => k < list.length, next: () => list[k++] }; };
+const folder = (name, trashed, files) => ({
+  name, getName: () => name, isTrashed: () => !!trashed,
+  getFiles: () => iter(files || []),
+});
+const file = (name, trashed) => ({ getName: () => name, isTrashed: () => !!trashed });
+
+test('the default folder skips a "Tailored resumes" folder that is in the trash', () => {
+  const trashed = folder('Tailored resumes', true);
+  const created = [];
+  const parent = {
+    getFoldersByName: () => iter([trashed]),
+    createFolder: (name) => { const f = folder(name, false); created.push(f); return f; },
+  };
+  const original = { getParents: () => iter([parent]) };
+  const out = outputFolder_({ folderId: '' }, original);
+  assert.equal(created.length, 1);
+  assert.equal(out, created[0]);
+});
+
+test('a chosen output folder that is in the trash is refused', () => {
+  global.DriveApp = { getFolderById: () => folder('Applications', true) };
+  assert.throws(() => outputFolder_({ folderId: 'x'.repeat(30) }, {}), /trash/);
+});
+
+test('names of files in the trash do not count as taken', () => {
+  const f = folder('Tailored resumes', false, [file('Jordan Lee Resume – Acme', true), file('Jordan Lee Resume – Globex.pdf', false)]);
+  assert.deepEqual(existingNames_(f), ['Jordan Lee Resume – Globex']);
 });

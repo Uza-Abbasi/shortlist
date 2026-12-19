@@ -66,7 +66,7 @@
 
     <h2>AI</h2>
     <p class="hint">
-      This beta uses <b>copy-paste with any AI chatbot</b> (ChatGPT, Claude, Gemini and others; a free account works).
+      This beta uses <b>copy-paste with any AI chatbot</b> (ChatGPT, Claude, Gemini and others).
       One-click mode with a free Gemini key is coming after the beta.
     </p>
   </form>
@@ -242,8 +242,13 @@
     $('saveBtn').disabled = true;
     showSave('Saving…', false);
     google.script.run
-      .withSuccessHandler(() => {
+      .withSuccessHandler((saved) => {
         $('saveBtn').disabled = false;
+        // An empty base name was filled from the resume; show what was saved.
+        if (saved && saved.fileName && saved.fileName.base && $('base').value.trim() !== saved.fileName.base) {
+          $('base').value = saved.fileName.base;
+          updatePreview();
+        }
         showSave('Saved. Next: Shortlist → Tailor resume.', false);
         if (!rows) scan(false);
       })

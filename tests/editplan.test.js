@@ -79,3 +79,16 @@ test('rewriteInsertAt: inside the longest same-format run, so the new text looks
   assert.equal(rewriteInsertAt([], 0, 0), 0);
   assert.equal(rewriteInsertAt([0], 1, 0), 0);
 });
+
+test('a rewrite is written on one line: line breaks and runs of spaces become single spaces', () => {
+  const plan = planEdits(model, { bullets: { 'J1.B2': { action: 'rewrite', text: ' Led planning\nacross  teams\t ' } } });
+  assert.equal(plan.rewrites[0].text, 'Led planning across teams');
+});
+
+test('rewriteInsertAt: a linked run is never the one copied, unless the whole text is linked', () => {
+  const { rewriteInsertAt } = globalThis;
+  // "Wrote " (0-5), a long linked title (6-60), " for the blog" (61-70).
+  assert.equal(rewriteInsertAt([0, 6, 61], 71, 0, [6]), 62);
+  // The whole bullet is one link: nothing else to copy.
+  assert.equal(rewriteInsertAt([0], 30, 0, [0]), 1);
+});

@@ -32,7 +32,7 @@ function planEdits(model, decisions) {
         removals.add(b.i);
         removed.add(b.id);
       } else if (d.action === 'rewrite' && /[\p{L}\p{N}]/u.test(String(d.text || ''))) {
-        rewrites.push({ i: b.i, text: String(d.text).trim(), marker: b.marker || '' });
+        rewrites.push({ i: b.i, text: String(d.text).replace(/\s+/g, ' ').trim(), marker: b.marker || '' });
       }
     });
     // A label goes only when it had bullets and every one of them is removed.
@@ -67,18 +67,21 @@ function textStartAfterMarker(raw, marker) {
  * Where to insert a rewrite so it takes on the look of most of the old text:
  * inside the longest run of same-format text at or after `start`. Google's
  * templates often format the first word differently (a smaller "Lorem"), so
- * inserting at the start would copy the odd one out.
- * @param {number[]} runStarts  Text.getTextAttributeIndices()
+ * inserting at the start would copy the odd one out. Linked runs are passed
+ * over, so a rewrite never copies a link's look, unless the whole text is one.
+ * @param {number[]} runStarts     Text.getTextAttributeIndices()
+ * @param {number[]} linkedStarts  the run starts whose run is a link
  */
-function rewriteInsertAt(runStarts, length, start) {
+function rewriteInsertAt(runStarts, length, start, linkedStarts) {
   const inside = (runStarts || []).filter((s) => s > start && s < length).sort((a, b) => a - b);
   const cuts = [start].concat(inside, [length]);
-  let best = null;
+  const linked = linkedStarts || [];
+  const runs = [];
   for (let k = 0; k + 1 < cuts.length; k++) {
-    const a = cuts[k];
-    const b = cuts[k + 1];
-    if (b > a && (!best || b - a > best[1] - best[0])) best = [a, b];
+    if (cuts[k + 1] > cuts[k]) runs.push([cuts[k], cuts[k + 1]]);
   }
+  const plain = runs.filter((r) => !linked.includes(r[0]));
+  const best = (plain.length ? plain : runs).reduce((a, r) => (!a || r[1] - r[0] > a[1] - a[0] ? r : a), null);
   if (!best) return start;
   return best[1] - best[0] >= 2 ? best[0] + 1 : best[0];
 }

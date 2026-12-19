@@ -92,7 +92,7 @@
     <div class="row" style="margin-top:6px"><button class="primary" id="copyPrompt">Copy prompt</button><span id="copyStatus" class="hint"></span></div>
 
     <h2>2. Paste it into any AI chatbot</h2>
-    <p>A free account works:
+    <p>For example:
       <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>,
       <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>,
       <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>, or any other.
@@ -127,7 +127,7 @@
       <li><a id="pdfLink" target="_blank" rel="noopener">Open the PDF</a></li>
       <li><a id="folderLink" target="_blank" rel="noopener">Open the folder</a></li>
     </ul>
-    <p id="formatNote" class="hint hidden">Some rewritten bullets had bold, italic or a link in the original. The new text is plain, so add that back in the Doc if you want it (then download a new PDF from File → Download).</p>
+    <p id="formatNote" class="hint hidden">Some rewritten bullets had bold, italic or a link in part of the original. The new text takes the look of most of the bullet, without links, so add any emphasis back in the Doc if you want it (then download a new PDF from File → Download).</p>
     <p class="hint">Check the Doc before you send it: page breaks and spacing can shift when bullets are removed.</p>
   </div>
 
@@ -161,12 +161,12 @@
     'number-changed': ['Check: number changed or dropped', 'a number from your original is missing or written differently.'],
     'stronger-role': ['Check: stronger role', 'this makes your part sound bigger than the original did. Make sure it\'s accurate.'],
     'longer': ['Check: longer than original', 'more than 30% longer, which takes more space.'],
-    'formatting': ['Formatting note', 'your original had bold, italic or a link. The new text will be plain; you can add it back in the Doc.'],
+    'formatting': ['Formatting note', 'part of your original was bold, italic or a link. The new text takes the look of most of the original, without links, so add any emphasis back in the Doc.'],
     'skipped': ['Note', 'the AI skipped this bullet, so it stays as it is.'],
   };
 
   // Everything about this application.
-  const S = { data: null, model: null, level: 2, manual: false, result: null, marks: {}, jobs: {}, bullets: {} };
+  const S = { data: null, model: null, level: 2, manual: false, result: null, marks: {}, jobs: {}, bullets: {}, reviewKey: null };
 
   // ---- Helpers --------------------------------------------------------------
   function el(tag, props, kids) {
@@ -265,11 +265,18 @@
     }, 'Building the prompt…');
   });
 
+  // Coming back to the same review (Back, then forward again) keeps every
+  // decision; a different reply or level starts a new review.
+  function reviewKey(reply) { return (S.manual ? 'manual' : 'ai:' + reply) + '|' + S.level; }
+
   $('manualBtn').addEventListener('click', () => {
     if (!checkJob(false)) return;
     S.manual = true;
+    const key = reviewKey('');
+    if (S.reviewKey === key) { show('stepReview'); return; }
     S.result = null;
     S.marks = {};
+    S.reviewKey = key;
     startReview();
   });
 
@@ -282,6 +289,8 @@
     const reply = $('reply').value;
     $('replyError').classList.add('hidden');
     if (!reply.trim()) { replyProblem("Paste the AI's reply first.", false); return; }
+    const key = reviewKey(reply);
+    if (S.reviewKey === key) { show('stepReview'); return; }
     run('checkReplyFor', [{ reply, model: S.model, level: S.level }], (r) => {
       if (!r.result.ok) {
         replyProblem(r.result.reason === 'empty' ? "Paste the AI's reply first." :
@@ -290,6 +299,7 @@
       }
       S.result = r.result;
       S.marks = r.marks;
+      S.reviewKey = key;
       startReview();
     }, 'Checking the reply…');
   });

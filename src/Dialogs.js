@@ -6,6 +6,7 @@
 const MESSAGES = {
   resume: "Can't open that resume. Check the link, and make sure you can open it with this Google account.",
   folder: "Can't open that folder. Check the link, or switch back to Tailored resumes.",
+  folderTrashed: 'That folder is in the trash. Choose another folder in Shortlist → Settings, or switch back to Tailored resumes.',
   noResume: 'Add the link to your resume in Shortlist → Settings first.',
   noJobs: 'Shortlist couldn\'t find any jobs in this resume. It looks for lines with dates, like "2021 – Present", ' +
     'with bullets or short paragraphs under them. See "If the scan finds nothing" in the README.',
@@ -55,23 +56,23 @@ function fileNamePreview(fileName, today) {
 function saveSettingsFromDialog(form) {
   const resumeId = idFromLink(form.resumeLink);
   if (!resumeId) throw new Error(MESSAGES.resume);
-  openResume_(resumeId);
+  const doc = openResume_(resumeId);
   let folderId = '';
   if (!form.useDefaultFolder) {
     folderId = idFromLink(form.folderLink);
     if (!folderId) throw new Error(MESSAGES.folder);
-    try {
-      DriveApp.getFolderById(folderId).getName();
-    } catch (e) {
-      throw new Error(MESSAGES.folder);
-    }
+    openFolder_(folderId);
   }
+  // An empty base name is filled now, so the saved name is the one the
+  // preview shows and the one every file gets.
+  const fileName = Object.assign({}, form.fileName);
+  if (!String(fileName.base || '').trim()) fileName.base = baseNameFromLines_(readResume(doc).lines);
   const old = loadSettings_();
   const sameResume = old.resumeId === resumeId;
   return storeSettings_({
     resumeId,
     level: form.level,
-    fileName: form.fileName,
+    fileName,
     folderId,
     prefs: form.rows ? prefsFromChoices(form.rows) : sameResume ? old.prefs : {},
   });
@@ -81,10 +82,9 @@ function scanSummary_(resumeId, prefs) {
   const doc = openResume_(resumeId);
   const read = readResume(doc);
   const model = parseResume(read.lines, prefs);
-  const firstLine = read.lines.map((l) => l.text.trim()).filter(Boolean)[0] || '';
   return {
     resumeName: doc.getName(),
-    suggestedBase: suggestBaseName(firstLine),
+    suggestedBase: baseNameFromLines_(read.lines),
     jobCount: model.jobs.length,
     bulletCount: model.jobs.reduce((n, j) => n + j.bullets.length, 0),
     rows: model.jobs.map((j) => ({
@@ -144,6 +144,25 @@ function openResume_(id) {
   } catch (e) {
     throw new Error(MESSAGES.resume);
   }
+}
+
+function openFolder_(id) {
+  let folder;
+  try {
+    folder = DriveApp.getFolderById(id);
+    folder.getName();
+  } catch (e) {
+    throw new Error(MESSAGES.folder);
+  }
+  if (folder.isTrashed()) throw new Error(MESSAGES.folderTrashed);
+  return folder;
+}
+
+// The file name's base when the user hasn't typed one: the resume's first
+// line with text (usually the person's name), plus " Resume".
+function baseNameFromLines_(lines) {
+  const first = lines.map((l) => cleanText_(l.text)).filter(Boolean)[0] || '';
+  return suggestBaseName(first);
 }
 
 // google.script.run can't pass a Date, so the dialog sends its own local date.
