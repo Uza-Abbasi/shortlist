@@ -75,7 +75,7 @@ Coming next:
 ## Known limits
 
 - **Table-based resumes:** when Shortlist removes lines from a table (many Google templates use one for layout), rows lose any minimum height the template set, so they shrink to fit what's left.
-- **A line just above the next job** with no blank line between, like "Tools: Excel, SQL", is read as part of the next job's title. You'll see it in the job's title in Settings and on the review screen. If that job is removed, the line goes with it. A blank line between jobs avoids this.
+- **A line right under a job's last bullet,** like "Tools: Excel, SQL", stays with that job and is removed with it. With no blank line before the next job, Shortlist keeps it with the job above when it looks like "Tools: …" or is plain text above a bold company line. Otherwise it's read as part of the next job's title, which you'll see in Settings and on the review screen. A blank line between jobs avoids this.
 - **Headings and sub-bullets stay.** Removing every job under a heading leaves the heading; removing a bullet leaves any sub-bullets under it. Remove those in the Doc.
 - **Only work experience is sent to the AI** for now, not your summary, education or skills.
 

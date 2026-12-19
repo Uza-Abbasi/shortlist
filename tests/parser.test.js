@@ -29,6 +29,7 @@ function template(name) {
     text: l.text.replace('MONTH 20XX - PRESENT', 'Jan 2021 - Present')
       .replace('MONTH 20XX - MONTH 20XX', 'Mar 2018 - Dec 2020'),
     inlineFormatting: l.bold === 'some' || l.italic === 'some',
+    bold: l.bold,
   }));
 }
 
@@ -389,4 +390,45 @@ test('the name and an unrecognised heading above the first job are not part of i
 test('at most three lines above the date count as header', () => {
   const model = parse([P('Line A'), P('Northwind Homes'), P('Strategy Analyst'), P('Denver, CO'), P('2021 – Present'), LI('Built reviews')]);
   assert.equal(model.jobs[0].header, 'Northwind Homes · Strategy Analyst · Denver, CO · 2021 – Present');
+});
+
+// ---------- Carried-over fixes (post-beta): lines between jobs, Heading 2 companies ----------
+
+test('a "Tools:" line right under the last bullet stays with the job above, with no blank line before the next job', () => {
+  const model = parse([
+    P('Acme Corp'), P('Analyst · 2020 – 2022'), LI('Built pricing models'), P('Tools: Excel, SQL'),
+    P('Beta Co'), P('Associate · 2018 – 2020'), LI('Ran the audit'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
+  assert.deepEqual(model.jobs[0].extraLines, [3]);
+  assert.deepEqual(model.jobs[1].extraLines, []);
+});
+
+test('a plain line right under the last bullet, above a bold company line, stays with the job above', () => {
+  const model = parse([
+    P('Acme Corp', { bold: 'all' }), P('Analyst · 2020 – 2022'), LI('Built pricing models'),
+    P('Excel and SQL every day', { bold: 'none' }),
+    P('Beta Co', { bold: 'all' }), P('Associate · 2018 – 2020'), LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Beta Co · Associate · 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, [3]);
+});
+
+test('a bold title line above the company is still part of the next header', () => {
+  const model = parse([
+    P('Acme Corp'), P('2020 – 2022'), LI('Built pricing models'),
+    P('Associate', { bold: 'all' }), P('Beta Co', { bold: 'all' }), P('2018 – 2020'), LI('Ran the audit'),
+  ]);
+  assert.equal(model.jobs[1].header, 'Associate · Beta Co · 2018 – 2020');
+  assert.deepEqual(model.jobs[0].extraLines, []);
+});
+
+test('company names in Heading 2 above a title line do not become sections when sections are bold Normal text', () => {
+  const model = parse([
+    P('EXPERIENCE'),
+    H('HEADING2', 'Acme Corp'), P('Senior Analyst'), P('2020 – 2022'), LI('Built pricing models'),
+    H('HEADING2', 'Beta Co'), P('Associate'), P('2018 – 2020'), LI('Ran the audit'),
+    P('SKILLS'), P('Excel, SQL'),
+  ]);
+  assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Senior Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
 });

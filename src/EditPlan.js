@@ -22,6 +22,7 @@ function planEdits(model, decisions, level) {
       job.headerLines.forEach((i) => removals.add(i));
       job.labels.forEach((l) => removals.add(l.i));
       job.bullets.forEach((b) => removals.add(b.i));
+      (job.extraLines || []).forEach((i) => removals.add(i));
       if (job.trailingBlank !== null && job.trailingBlank !== undefined) removals.add(job.trailingBlank);
       return;
     }

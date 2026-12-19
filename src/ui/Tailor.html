@@ -200,8 +200,11 @@
       .withFailureHandler((e) => { busy(''); alertBox(cleanError(e)); });
     runner[name](...args);
   }
+  // One message at a time: a new one replaces the one before.
   function alertBox(message) {
-    const box = el('div', { class: 'box error', style: 'position:fixed;left:16px;right:16px;bottom:64px;z-index:5' }, [
+    const old = $('alertBox');
+    if (old) old.remove();
+    const box = el('div', { id: 'alertBox', class: 'box error', style: 'position:fixed;left:16px;right:16px;bottom:64px;z-index:5' }, [
       el('span', { text: message + ' ' }), el('button', { class: 'small', text: 'OK', onclick: () => box.remove() })]);
     document.body.append(box);
   }
@@ -428,7 +431,8 @@
     } else if (removed) {
       section.append(el('div', { class: 'jobnote out' }, [
         el('span', { class: 'grow' }, [el('b', { text: 'This job will be removed' }),
-          el('span', { text: ', with its ' + plural(job.bullets.length, 'bullet') + '.' })]),
+          el('span', { text: ', with its ' + plural(job.bullets.length, 'bullet') +
+            ((job.extraLines || []).length ? ' and ' + plural(job.extraLines.length, 'line') + ' under them' : '') + '.' })]),
         el('button', { class: 'small', text: 'Undo', onclick: () => { j.choice = null; refresh(job); } })]));
       return section;
     } else if (j.suggested && j.choice === 'reject') {
@@ -462,7 +466,10 @@
 
     const kindLabel = st.choice === 'edit' ? ['edit', 'Your edit'] : st.kind === 'rewrite' ? ['rewrite', 'Rewrite']
       : st.kind === 'remove' ? ['remove', 'Remove'] : ['keep', 'Keep'];
-    const head = el('div', {}, [el('span', { class: 'kind ' + kindLabel[0], text: kindLabel[1] })]);
+    // "Keep" says nothing in edit-by-hand (every bullet starts as Keep), or
+    // next to "Will be removed".
+    const plainKeep = kindLabel[0] === 'keep' && (S.manual || (dec && dec.action === 'remove'));
+    const head = el('div', {}, [plainKeep ? null : el('span', { class: 'kind ' + kindLabel[0], text: kindLabel[1] })]);
     if (st.reason && st.choice !== 'edit') head.append(el('span', { class: 'reason', text: st.reason }));
     main.append(head);
 
@@ -476,7 +483,8 @@
           const text = st.edit.replace(/\s+/g, ' ').trim();
           st.editing = false;
           st.edit = text;
-          if (!text || text === b.text) st.choice = st.kind === 'rewrite' ? 'reject' : null;
+          // Unchanged: a rewrite or a removal is turned down; a keep stays a keep.
+          if (!text || text === b.text) st.choice = st.kind === 'keep' ? null : 'reject';
           else if (st.kind === 'rewrite' && text === st.text) st.choice = 'accept';
           else st.choice = 'edit';
           redo();
@@ -519,9 +527,11 @@
       st.flags.filter((f) => f === 'skipped').forEach((f) => main.append(flagLine(f)));
       if (st.kind === 'remove' && st.choice === 'reject') {
         acts.append(el('span', { class: 'status kept', text: 'Kept' }),
+          el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
           el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));
       } else if (st.kind === 'remove') {
         acts.append(el('button', { class: 'small danger', text: 'Remove', onclick: () => { st.choice = 'accept'; redo(); } }),
+          el('button', { class: 'small', text: 'Edit', onclick: startEdit }),
           el('button', { class: 'small', text: 'Keep', onclick: () => { st.choice = 'reject'; redo(); } }));
       } else {
         if (st.choice === 'reject') acts.append(el('button', { class: 'small', text: 'Undo', onclick: () => { st.choice = null; redo(); } }));

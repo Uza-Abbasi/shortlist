@@ -107,3 +107,11 @@ test('at level 1, job removals are ignored even if they reach the writer', () =>
   assert.deepEqual(planEdits(model, decisions, '1').removals, []);
   assert.ok(planEdits(model, decisions, 2).removals.length > 0);
 });
+
+test('removing a job removes the lines kept with it under its last bullet', () => {
+  const model = {
+    jobs: [{ id: 'J1', locked: false, removable: true, headerLines: [0, 1], labels: [], extraLines: [3],
+      bullets: [{ id: 'J1.B1', i: 2, text: 'Built models', marker: '' }], trailingBlank: 4 }],
+  };
+  assert.deepEqual(planEdits(model, { jobs: { J1: 'remove' } }, 2).removals, [4, 3, 2, 1, 0]);
+});

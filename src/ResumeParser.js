@@ -151,6 +151,12 @@ function parseResume(lines, prefs) {
       if (info[k].empty || claimed[k] || !info[k].headerLike) break;
       before.unshift(k);
     }
+    // Lines right under the job above's last bullet stay with that job when
+    // they look like "Tools: Excel, SQL", or are plain above a bold line.
+    const underBullet = before.length > 0 && before[0] > 0 && info[before[0] - 1].list;
+    while (underBullet && before.length && trailsJobAbove_(info[before[0]], info[before.length > 1 ? before[1] : a])) {
+      before.shift();
+    }
 
     let stop = a + 1;
     while (stop < n && !info[stop].section && !info[stop].anchor) stop++;
@@ -191,8 +197,13 @@ function parseResume(lines, prefs) {
 
     const bullets = [];
     const labels = [];
+    const extra = [];
     if (d.isListJob) {
       const lastList = body.filter((k) => info[k].list).pop();
+      // Lines right under the last bullet go with the job if it's removed.
+      for (let k = lastList + 1; k < n && !info[k].empty && !info[k].list && !info[k].section && !claimed[k]; k++) {
+        extra.push(k);
+      }
       let label = null;
       body.filter((k) => k <= lastList).forEach((k) => {
         if (info[k].list) {
@@ -223,7 +234,7 @@ function parseResume(lines, prefs) {
       return;
     }
 
-    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k));
+    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k), extra);
     const containers = new Set(own.map((k) => info[k].container));
     const lastLine = Math.max.apply(null, own);
     const next = info[lastLine + 1];
@@ -236,6 +247,7 @@ function parseResume(lines, prefs) {
       headerLines: d.headerLines.map((k) => info[k].i),
       labels,
       bullets,
+      extraLines: extra.map((k) => info[k].i),
       trailingBlank: next && next.blank && next.container === info[lastLine].container ? next.i : null,
     });
   });
@@ -291,17 +303,21 @@ function classifyLines_(lines) {
       blank: text === '',
       container: l.container,
       inlineFormatting: l.inlineFormatting,
+      bold: l.bold || null,
       anchor: !list && !empty && !marker && !titleLike && !!findDateRange(text) &&
         (heading !== 'NORMAL' || wordCount_(text) <= 12),
     };
   });
 
   // Section style: the shallowest heading level used on two or more lines,
-  // not counting date lines or lines right next to one (job headers).
+  // not counting date lines or lines in a job header: right next to one, or
+  // just above one (a company line above a title line), unless it names a
+  // section.
   const counts = {};
   info.forEach((x, k) => {
     if (!x.level || x.empty || x.list || findDateRange(x.text)) return;
     if (nextToAnchor_(info, k)) return;
+    if (!isSectionName_(x.text) && aboveAnchor_(info, k)) return;
     counts[x.level] = (counts[x.level] || 0) + 1;
   });
   const sectionLevel = Object.keys(counts).filter((lv) => counts[lv] >= 2).sort()[0] || null;
@@ -326,6 +342,23 @@ function isListLabel_(info, k) {
   for (let j = k - 1; j >= 0; j--) if (!info[j].empty) { before = info[j].list; break; }
   for (let j = k + 1; j < info.length; j++) if (!info[j].empty) { after = info[j].list; break; }
   return before && after;
+}
+
+// A line in the header of the job below: "Tools: Excel, SQL", or a plain line
+// above a bold one (the next company line).
+function trailsJobAbove_(line, below) {
+  if (/^[^:]{1,30}:\s+\S/.test(line.text)) return true;
+  return !line.styled && !below.styled && line.bold === 'none' && below.bold === 'all';
+}
+
+// A date line comes within the next few lines, with no blank line or bullet
+// between.
+function aboveAnchor_(info, k) {
+  for (let j = k + 1; j < info.length && j <= k + MAX_HEADER_BEFORE; j++) {
+    if (info[j].empty || info[j].list) return false;
+    if (info[j].anchor) return true;
+  }
+  return false;
 }
 
 function nextToAnchor_(info, k) {
