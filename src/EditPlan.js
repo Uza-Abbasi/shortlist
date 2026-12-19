@@ -7,17 +7,18 @@
 /**
  * @param {object} model      from parseResume (of the copy being edited)
  * @param {{jobs?: Object<string, 'remove'>, bullets?: Object<string, {action: string, text?: string}>}} decisions
+ * @param {number|string} level  1 = bullets only (job removals are ignored), 2 = bullets and jobs
  * @return {{rewrites: Array<{i: number, text: string, marker: string}>, removals: number[]}}
  *   removals are line numbers, from the bottom up.
  */
-function planEdits(model, decisions) {
+function planEdits(model, decisions, level) {
   const jobDecisions = (decisions && decisions.jobs) || {};
   const bulletDecisions = (decisions && decisions.bullets) || {};
   const rewrites = [];
   const removals = new Set();
 
   model.jobs.forEach((job) => {
-    if (jobDecisions[job.id] === 'remove' && !job.locked && job.removable) {
+    if (Number(level) === 2 && jobDecisions[job.id] === 'remove' && !job.locked && job.removable) {
       job.headerLines.forEach((i) => removals.add(i));
       job.labels.forEach((l) => removals.add(l.i));
       job.bullets.forEach((b) => removals.add(b.i));
@@ -32,7 +33,8 @@ function planEdits(model, decisions) {
         removals.add(b.i);
         removed.add(b.id);
       } else if (d.action === 'rewrite' && /[\p{L}\p{N}]/u.test(String(d.text || ''))) {
-        rewrites.push({ i: b.i, text: String(d.text).replace(/\s+/g, ' ').trim(), marker: b.marker || '' });
+        const text = String(d.text).replace(/\s+/g, ' ').trim().replace(/^[•\-–*·▪]\s+/, '');
+        rewrites.push({ i: b.i, text, marker: b.marker || '' });
       }
     });
     // A label goes only when it had bullets and every one of them is removed.

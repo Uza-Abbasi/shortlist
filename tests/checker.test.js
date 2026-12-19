@@ -389,3 +389,39 @@ test('number qualifiers count as part of the number ("1,200" → "1,200+", "~20%
   assert.deepEqual(rewrite('J1.B7', 'Doubled sales in one year', {}, HEDGED).flags, ['number-changed']);
   assert.deepEqual(rewrite('J1.B7', 'Grew sales 2x within one year', {}, HEDGED).flags, []);
 });
+
+// ---------- Carried-over fixes (post-beta) ----------
+
+test('rewrite and add text loses markdown emphasis and an ID the AI echoed at the start', () => {
+  const plain = 'Built weekly operating reviews for regional leaders';
+  assert.equal(rewrite('J1.B1', '**Built** weekly operating reviews for *regional* leaders').text, plain);
+  assert.equal(rewrite('J1.B1', '__Built__ weekly operating reviews for regional leaders').text, plain);
+  assert.equal(rewrite('J1.B1', '[J1.B1] Built weekly operating reviews for regional leaders').text, plain);
+  assert.equal(rewrite('J1.B1', 'J1.B1: Built weekly operating reviews for regional leaders').text, plain);
+  assert.equal(rewrite('J1.B1', 'Built reviews of the sales_pace model for 5 * 3 teams').text, 'Built reviews of the sales_pace model for 5 * 3 teams');
+  const add = check(reply({ add: [{ job: 'J1', text: '[J1] Wrote **SQL** queries for the monthly sales report', reason: 'x' }] }), { notes: NOTES });
+  assert.equal(add.adds[0].text, 'Wrote SQL queries for the monthly sales report');
+});
+
+test('a job Shortlist can\'t remove is not called "always keep"', () => {
+  const m = model();
+  m.jobs[2].removable = false;
+  const result = checkAnswer(reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'x' }] }), m, { level: 2, notes: [] });
+  assert.equal(result.jobs.J3.action, 'keep');
+  assert.deepEqual(result.warnings, ['The AI suggested removing job J3, which Shortlist can\'t remove from this layout, so it is kept.']);
+});
+
+test('an entry without an ID gets a clear warning, not a blank ID', () => {
+  const result = check(reply({ jobs: [null], bullets: [{ id: 'J1.B1', action: 'keep', reason: '' }, { action: 'remove' }] }));
+  assert.deepEqual(result.warnings, [
+    'The AI listed a job without an ID, so it was ignored.',
+    'The AI listed a bullet without an ID, so it was ignored.',
+  ]);
+});
+
+test('a missing or unknown level is treated as level 1 (bullets only)', () => {
+  const r = reply({ jobs: [{ id: 'J3', action: 'remove', reason: 'x' }] });
+  assert.equal(check(r, { level: undefined }).jobs.J3.action, 'keep');
+  assert.equal(check(r, { level: 'three' }).jobs.J3.action, 'keep');
+  assert.equal(check(r, { level: 2 }).jobs.J3.action, 'remove');
+});

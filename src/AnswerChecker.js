@@ -52,7 +52,7 @@ function checkAnswer(replyText, model, opts) {
   if (!raw) return { ok: false, reason: 'unreadable' };
   if (Object.keys(bulletsById).length && !knownBullets(raw)) return { ok: false, reason: 'unreadable' };
 
-  const level = opts && Number(opts.level) === 1 ? 1 : 2; // Settings stores it as text
+  const level = opts && Number(opts.level) === 2 ? 2 : 1; // Settings stores it as text; unknown means bullets only
   const notes = ((opts && opts.notes) || []).filter((n) => n && String(n.note || '').trim());
 
   const result = { ok: true, jobs: {}, bullets: {}, adds: [], gaps: [], cutFirst: [], warnings: [] };
@@ -63,13 +63,15 @@ function checkAnswer(replyText, model, opts) {
   const seenJobs = {};
   entries_(raw.jobs).forEach((s) => {
     const id = idOf_(s && s.id);
+    if (!id) return warn('The AI listed a job without an ID, so it was ignored.');
     if (!jobsById[id]) return warn('The AI mentioned job ' + id + ', which isn\'t in your resume, so it was ignored.');
     if (seenJobs[id]) return warn('The AI mentioned job ' + id + ' twice; its first suggestion was used.');
     seenJobs[id] = true;
     if (String(s.action || '').trim().toLowerCase() !== 'remove') return;
     const job = jobsById[id];
     if (level === 1) return warn('The AI suggested removing job ' + id + ', but this application only changes bullets.');
-    if (job.locked || !job.removable) return warn('The AI suggested removing job ' + id + ', which is set to always keep.');
+    if (job.locked) return warn('The AI suggested removing job ' + id + ', which is set to always keep.');
+    if (!job.removable) return warn('The AI suggested removing job ' + id + ', which Shortlist can\'t remove from this layout, so it is kept.');
     result.jobs[id] = { action: 'remove', reason: String(s.reason || '').trim() };
   });
 
@@ -77,6 +79,7 @@ function checkAnswer(replyText, model, opts) {
   const seenBullets = {};
   entries_(raw.bullets).forEach((s) => {
     const id = idOf_(s && s.id);
+    if (!id) return warn('The AI listed a bullet without an ID, so it was ignored.');
     if (!bulletsById[id]) return warn('The AI mentioned bullet ' + id + ', which isn\'t in your resume, so it was ignored.');
     if (seenBullets[id]) return warn('The AI mentioned bullet ' + id + ' twice; its first suggestion was used.');
     seenBullets[id] = true;
@@ -198,8 +201,16 @@ function idOf_(value) {
 }
 
 // Suggested text, trimmed, without a bullet symbol the AI may have typed.
+// The AI's new text, without an ID it echoed ("[J1.B4] ", "J1.B4: "), a typed
+// bullet marker, or markdown emphasis (**bold**, __bold__, *italic*).
 function cleanSuggestion_(value) {
-  return String(value || '').trim().replace(/^[•\-–*·▪]\s+/, '').trim();
+  return String(value || '').trim()
+    .replace(/^[[(]?J\d+(?:\.?B\d+)?[\])]?\s*[:\-–—]?\s+/i, '')
+    .replace(/^[•\-–*·▪]\s+/, '')
+    .replace(/\*\*(?=\S)([^*]*?\S)\*\*/g, '$1')
+    .replace(/__(?=\S)([^_]*?\S)__/g, '$1')
+    .replace(/(^|[^\w*])\*(?=\S)([^*]*?\S)\*(?![\w*])/g, '$1$2')
+    .trim();
 }
 
 function asArray_(value) {

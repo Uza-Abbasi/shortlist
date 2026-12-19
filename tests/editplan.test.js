@@ -34,7 +34,7 @@ test('a label goes only when every bullet under it is removed', () => {
 
 test('a removed job takes its header, labels, bullets and one blank line after it, and its bullet decisions are ignored', () => {
   const j3 = job('J3');
-  const plan = planEdits(model, { jobs: { J3: 'remove' }, bullets: { 'J3.B1': { action: 'rewrite', text: 'x' } } });
+  const plan = planEdits(model, { jobs: { J3: 'remove' }, bullets: { 'J3.B1': { action: 'rewrite', text: 'x' } } }, 2);
   assert.deepEqual(plan.rewrites, []);
   assert.deepEqual(plan.removals, desc(j3.headerLines.concat(j3.bullets.map((b) => b.i), [j3.trailingBlank])));
 });
@@ -91,4 +91,19 @@ test('rewriteInsertAt: a linked run is never the one copied, unless the whole te
   assert.equal(rewriteInsertAt([0, 6, 61], 71, 0, [6]), 62);
   // The whole bullet is one link: nothing else to copy.
   assert.equal(rewriteInsertAt([0], 30, 0, [0]), 1);
+});
+
+test('a marker typed at the start of an edit is not doubled', () => {
+  const plan = planEdits(model, { bullets: {
+    'J1.B2': { action: 'rewrite', text: '• Led cross-department planning' },
+    'J1.B3': { action: 'rewrite', text: '- Supported the rollout' },
+  } });
+  assert.deepEqual(plan.rewrites.map((r) => r.text), ['Led cross-department planning', 'Supported the rollout']);
+});
+
+test('at level 1, job removals are ignored even if they reach the writer', () => {
+  const decisions = { jobs: { J3: 'remove' } };
+  assert.deepEqual(planEdits(model, decisions, 1).removals, []);
+  assert.deepEqual(planEdits(model, decisions, '1').removals, []);
+  assert.ok(planEdits(model, decisions, 2).removals.length > 0);
 });

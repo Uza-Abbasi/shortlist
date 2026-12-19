@@ -29,7 +29,7 @@ function writeTailored_(settings, input) {
     if (!sameResume(input.model, copyModel)) {
       throw new Error('Your resume changed while you were reviewing. Nothing was created. Start Tailor resume again to use the new version.');
     }
-    const plan = planEdits(copyModel, input.decisions);
+    const plan = planEdits(copyModel, input.decisions, input.level);
     plan.rewrites.forEach((r) => replaceText_(read.elements[r.i], r.text, r.marker));
     plan.removals.forEach((i) => removeParagraph_(read.elements[i]));
     doc.saveAndClose();

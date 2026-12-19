@@ -577,7 +577,7 @@
       if (jobRemoved(job.id)) { decisions.jobs[job.id] = 'remove'; return; }
       job.bullets.forEach((b) => { const d = bulletDecision(b); if (d) decisions.bullets[b.id] = d; });
     });
-    run('generateTailored', [{ model: S.model, decisions, company: $('company').value.trim(), role: $('role').value.trim(), today: today() }],
+    run('generateTailored', [{ model: S.model, decisions, level: S.level, company: $('company').value.trim(), role: $('role').value.trim(), today: today() }],
       (r) => {
         $('doneName').textContent = r.name;
         $('docLink').href = r.docUrl;

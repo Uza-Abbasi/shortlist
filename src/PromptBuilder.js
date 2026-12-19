@@ -23,11 +23,15 @@ const PROMPT_RULE_JOBS = {
 };
 const PROMPT_RULES_MIDDLE = [
   '5. Give a reason for each choice in under 15 words.',
-  '6. In "cut_first", list up to 6 kept jobs or bullets to cut if the person needs space,\n' +
-  '   least important first.',
   '7. In "gaps", list up to 5 requirements from the posting that the resume doesn\'t show,\n' +
   '   each under 15 words.',
 ];
+const PROMPT_RULE_CUT_FIRST = {
+  1: '6. In "cut_first", list up to 6 kept bullets to cut if the person needs space,\n' +
+    '   least important first.',
+  2: '6. In "cut_first", list up to 6 kept jobs or bullets to cut if the person needs space,\n' +
+    '   least important first.',
+};
 const PROMPT_RULE_NOTES = 'Use the ADDITIONAL EXPERIENCE notes to write new bullets under\n' +
   '   the best-fitting job in "add". Use only facts from the notes.';
 const PROMPT_RULE_ONLY_JSON = 'Reply with ONLY the JSON below. No other text.';
@@ -38,10 +42,11 @@ const PROMPT_RULE_ONLY_JSON = 'Reply with ONLY the JSON below. No other text.';
  * @return {string}
  */
 function buildPrompt(input) {
-  const level = Number(input.level) === 1 ? 1 : 2; // Settings stores it as text
+  const level = Number(input.level) === 2 ? 2 : 1; // Settings stores it as text; unknown means bullets only
   const notes = (input.notes || []).filter((n) => n && String(n.note || '').trim());
 
   const rules = PROMPT_RULES_START.concat([PROMPT_RULE_JOBS[level]], PROMPT_RULES_MIDDLE);
+  rules.splice(rules.indexOf(PROMPT_RULES_MIDDLE[0]) + 1, 0, PROMPT_RULE_CUT_FIRST[level]);
   if (notes.length) rules.push('8. ' + PROMPT_RULE_NOTES);
   rules.push((rules.length + 1) + '. ' + PROMPT_RULE_ONLY_JSON);
 
@@ -79,7 +84,7 @@ function replyFormat_(level, hasNotes) {
     ' "bullets":[{"id":"J#.B#","action":"keep|rewrite|remove","text":"(rewrite only)","reason":"..."}],',
     hasNotes ? ' "add":[{"job":"J#","text":"...","reason":"..."}],' : ' "add":[],',
     ' "gaps":[{"requirement":"...","reason":"..."}],',
-    ' "cut_first":["J#.B#","J#"]}',
+    level === 1 ? ' "cut_first":["J#.B#"]}' : ' "cut_first":["J#.B#","J#"]}',
   ].join('\n');
 }
 

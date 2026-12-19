@@ -72,3 +72,10 @@ test('suggestBaseName uses the resume\'s first line', () => {
   assert.equal(suggestBaseName('Jordan Lee Resume'), 'Jordan Lee Resume');
   assert.equal(suggestBaseName(''), 'Resume');
 });
+
+test('suggestBaseName keeps credentials after a comma in capitals, and knows "Résumé"', () => {
+  assert.equal(suggestBaseName('JORDAN LEE, CPA'), 'Jordan Lee, CPA Resume');
+  assert.equal(suggestBaseName('JORDAN LEE, MBA, PMP'), 'Jordan Lee, MBA, PMP Resume');
+  assert.equal(suggestBaseName('Résumé'), 'Résumé');
+  assert.equal(suggestBaseName('Jordan Lee Résumé'), 'Jordan Lee Résumé');
+});

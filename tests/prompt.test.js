@@ -115,3 +115,13 @@ test('a level saved as text ("1", as Settings stores it) still gives the bullets
   assert.equal(prompt({ level: '1' }), prompt({ level: 1 }));
   assert.equal(prompt({ level: '2' }), prompt({ level: 2 }));
 });
+
+test('level 1 asks for bullets only in cut_first; a missing level is level 1', () => {
+  const one = prompt({ level: 1 });
+  assert.ok(one.includes('\n6. In "cut_first", list up to 6 kept bullets to cut if the person needs space,\n'));
+  assert.ok(one.includes(' "cut_first":["J#.B#"]}'));
+  const two = prompt({ level: 2 });
+  assert.ok(two.includes('\n6. In "cut_first", list up to 6 kept jobs or bullets to cut if the person needs space,\n'));
+  assert.ok(two.includes(' "cut_first":["J#.B#","J#"]}'));
+  assert.equal(prompt({ level: undefined }), one);
+});
