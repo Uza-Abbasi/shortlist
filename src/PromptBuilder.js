@@ -94,7 +94,7 @@ function replyFormat_(level, hasNotes) {
 }
 
 // One job: its header, then labels (unnumbered, for context) and bullets in
-// document order.
+// document order, then any lines under the last bullet (unnumbered).
 function resumeJob_(job) {
   const keep = job.locked || !job.removable ? '  (ALWAYS KEEP)' : '';
   const lines = ['[' + job.id + '] ' + job.header + keep];
@@ -104,6 +104,7 @@ function resumeJob_(job) {
     if (labelBefore[b.id]) lines.push('  ' + labelBefore[b.id]);
     lines.push('  [' + b.id + '] ' + b.text);
   });
+  (job.extras || []).forEach((t) => lines.push('  ' + t));
   return lines.join('\n');
 }
 

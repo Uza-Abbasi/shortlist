@@ -255,6 +255,8 @@ function parseResume(lines, prefs) {
       labels,
       bullets,
       extraLines: extra.map((k) => info[k].i),
+      // Shown to the AI under the job (no contact lines), so "Tools: dbt" isn't called a gap.
+      extras: extra.map((k) => info[k].text).filter((t) => !PRIVATE_LINE_RE.test(t)),
       trailingBlank: next && next.blank && next.container === info[lastLine].container ? next.i : null,
     });
   });

@@ -146,3 +146,15 @@ test('no BACKGROUND block when the resume has nothing outside its jobs', () => {
   const m = parseResume(number([P('Acme Corp — Analyst — 2020–2022'), LI('Built pricing models')]), {});
   assert.ok(!prompt({ model: m }).includes('BACKGROUND'));
 });
+
+// Final review, item 3: a line under the last bullet ("Tools: dbt, Snowflake")
+// is shown under its job, unnumbered, so the AI doesn't call it a gap.
+test('lines under a job\'s last bullet are shown under the job, without an ID, and contact lines are left out', () => {
+  const model = parseResume(number([
+    P('EXPERIENCE'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+    P('Tools: dbt, Snowflake'), P('Portfolio: jordan@example.com'), P(''),
+  ]), {});
+  const text = buildPrompt({ model, jobDescription: 'Analyst', level: 2, notes: [] });
+  assert.ok(text.includes('  [J1.B1] Built pricing models\n  Tools: dbt, Snowflake\n'), text);
+  assert.ok(!text.includes('jordan@example.com'));
+});
