@@ -256,7 +256,7 @@ function parseResume(lines, prefs) {
       bullets,
       extraLines: extra.map((k) => info[k].i),
       // Shown to the AI under the job (no contact lines), so "Tools: dbt" isn't called a gap.
-      extras: extra.map((k) => info[k].text).filter((t) => !PRIVATE_LINE_RE.test(t)),
+      extras: extra.map((k) => info[k].text).filter((t) => !isPrivateLine_(t)),
       trailingBlank: next && next.blank && next.container === info[lastLine].container ? next.i : null,
     });
   });
@@ -284,18 +284,38 @@ function parseResume(lines, prefs) {
 // the first section (the name and contact details), lines in a Title-styled
 // section, lines with an email, phone number or link, and lines of jobs or of
 // entries the user marked Not a job.
-const PRIVATE_LINE_RE = /[^\s@]+@[^\s@]+\.[^\s@]+|\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b|https?:\/\/|\bwww\./i;
+// Contact details never go to the AI: emails, phone numbers (9+ digits, or
+// 555-0199), links and bare domains, @handles, street addresses and "ST 12345".
+const PRIVATE_LINE_RE = new RegExp([
+  '[^\\s@]+@[^\\s@]+\\.[^\\s@]+',
+  '(?:\\+?\\d[\\s().\\-–]*){9,}',
+  '\\b\\d{3}[.\\-–]\\d{4}\\b',
+  'https?:\\/\\/', '\\bwww\\.',
+  '\\b[\\w-]+\\.(?:com|org|io|dev|me|co|ai|app)\\b',
+  '[\\w-]+\\.[a-z]{2,}\\/\\S',
+  '(?:^|\\s)@\\w{2,}',
+].join('|'), 'i');
+// Case matters here, so "to 10000" isn't taken for "TX 78701".
+const PRIVATE_ADDRESS_RE = /\b\d+\s+(?:[\w.']+\s+){0,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Way|Court|Ct|Place|Pl)\b|\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/;
+const CONTACT_HEADING_RE = /\b(?:contact|personal\s+(?:details|information|info))\b/i;
+function isPrivateLine_(text) { return PRIVATE_LINE_RE.test(text) || PRIVATE_ADDRESS_RE.test(text); }
+function squash_(text) { return String(text).replace(/\s+/g, ' ').trim().toLowerCase(); }
 
 function backgroundSections_(info, taken) {
+  // The name (the first line) can be styled like a section heading, with the
+  // address under it; so can a Contact section in a sidebar. Neither is sent.
+  const first = info.find((x) => !x.empty);
+  const name = first && !isSectionName_(first.text) ? squash_(first.text) : null;
   const sections = [];
   let current = null;
   info.forEach((x, k) => {
     if (x.section) {
-      current = x.titleLike ? null : { heading: x.text, lines: [] };
+      const skip = x.titleLike || squash_(x.text) === name || CONTACT_HEADING_RE.test(x.text);
+      current = skip ? null : { heading: x.text, lines: [] };
       if (current) sections.push(current);
       return;
     }
-    if (!current || x.empty || taken[k] || PRIVATE_LINE_RE.test(x.text)) return;
+    if (!current || x.empty || taken[k] || isPrivateLine_(x.text)) return;
     current.lines.push((x.list ? '- ' : '') + x.text);
   });
   return sections.filter((sec) => sec.lines.length);

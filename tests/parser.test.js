@@ -433,6 +433,37 @@ test('company names in Heading 2 above a title line do not become sections when 
   assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Senior Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
 });
 
+// Final review, item 4, and the Swiss template on Google: contact details stay out of BACKGROUND.
+test('a name styled like the section headings is not sent, nor the address, phone and links under it', () => {
+  const model = parse([
+    H('HEADING1', 'Jordan Lee'), P('123 Main Street'), P('Austin, TX 78701'), P('linkedin.com/in/jordanlee'), P('+44 20 7946 0958'),
+    H('HEADING1', 'Experience'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+    H('HEADING1', 'Skills'), P('SQL, Python, ASP.NET, Node.js'),
+  ]);
+  assert.deepEqual(model.background, [{ heading: 'Skills', lines: ['SQL, Python, ASP.NET, Node.js'] }]);
+});
+
+test('a name split over two lines at the top still matches its heading further down (Swiss template)', () => {
+  const model = parse([
+    P('Your\rName', { heading: 'TITLE' }), P('Creative Director'),
+    H('HEADING1', 'Your Name'), P('123 Your Street'), P('Your City, ST 12345'),
+    H('HEADING1', 'Experience'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+    H('HEADING1', 'Awards'), P('Analyst of the Year'),
+  ]);
+  assert.deepEqual(model.background.map((sec) => sec.heading), ['Awards']);
+});
+
+test('a Contact section is not sent, and phone numbers, bare links and handles are left out of other sections', () => {
+  const model = parse([
+    H('HEADING1', 'Contact'), P('Reach me any time'),
+    H('HEADING1', 'Summary'),
+    P('Call 5125550100'), P('github.com/jordan'), P('jordanlee.dev'), P('+91 98765 43210'), P('+33 6 12 34 56 78'),
+    P('512–555–0199'), P('Or 555-0199'), P('@jordanlee on most sites'), P('Product analyst since 2014; led 3 launches in 2021 and 12 in 2022'),
+    H('HEADING1', 'Experience'), P('Acme Corp · Analyst · 2020 – 2022'), LI('Built pricing models'),
+  ]);
+  assert.deepEqual(model.background, [{ heading: 'Summary', lines: ['Product analyst since 2014; led 3 launches in 2021 and 12 in 2022'] }]);
+});
+
 // Final review, items 1 and 2.
 test('a plain company line right above a bold title-and-date line stays in the next header', () => {
   const model = parse([

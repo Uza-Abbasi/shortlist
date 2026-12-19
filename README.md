@@ -25,7 +25,7 @@ It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (te
 | Display and run third-party web content in prompts and sidebars inside Google applications | show Shortlist's own pop-up windows |
 | Connect to an external service | only in Gemini mode, to send the prompt to Gemini. Google asks for every permission at once, so it's asked even if you never use Gemini. |
 
-Shortlist never edits your original resume, and in copy-paste mode it sends nothing anywhere. The only text that leaves Google is the prompt you paste into a chatbot yourself. The prompt holds your jobs and bullets, plus your other sections (like Summary, Education and Skills) for context. It leaves out your name and contact lines, any line with an email, phone number or link, and anything you marked **Not a job**.
+Shortlist never edits your original resume, and in copy-paste mode it sends nothing anywhere. The only text that leaves Google is the prompt you paste into a chatbot yourself. The prompt holds your jobs and bullets, plus your other sections (like Summary, Education and Skills) for context. It leaves out your name and contact lines (including a Contact section), any line with an email, phone number, link, @handle or street address, and anything you marked **Not a job**.
 
 ## Set up (once)
 
