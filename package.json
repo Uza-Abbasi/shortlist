@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --test",
     "login": "clasp login",
-    "push": "clasp push"
+    "push": "clasp push",
+    "screenshots": "node tools/screenshots/take.js"
   },
   "engines": {
     "node": ">=20"
