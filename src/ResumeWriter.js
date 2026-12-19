@@ -20,7 +20,12 @@ function writeTailored_(settings, input) {
     date: dateFromParts_(input.today),
   }), existingNames_(folder));
 
-  const copy = original.makeCopy(name, folder);
+  let copy;
+  try {
+    copy = original.makeCopy(name, folder);
+  } catch (e) {
+    throw settings.folderId ? new Error(MESSAGES.folderWrite) : e;
+  }
   let pdf = null;
   try {
     const doc = DocumentApp.openById(copy.getId());

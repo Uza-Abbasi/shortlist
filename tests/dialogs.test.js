@@ -52,3 +52,51 @@ test('changing the resume and saving without a scan keeps the per-job choices, a
     g.loadSettings_ = saved;
   }
 });
+
+// ---------- Carried-over fixes (post-beta): custom output folder ----------
+
+const FOLDER_LINK = 'https://drive.google.com/drive/folders/' + 'b'.repeat(30);
+const DOC_LINK_AS_FOLDER = 'https://docs.google.com/document/d/' + 'd'.repeat(30) + '/edit';
+
+test('a Doc link pasted as the output folder is refused as a file, not a folder', () => {
+  lines = number([P('JORDAN LEE')]);
+  // DriveApp opens a file's ID as a folder without complaint.
+  global.DriveApp = {
+    getFolderById: () => ({ getName: () => 'Cover letter', isTrashed: () => false }),
+    getFileById: () => ({ getMimeType: () => 'application/vnd.google-apps.document' }),
+  };
+  const custom = form('JL Resume', { useDefaultFolder: false, folderLink: DOC_LINK_AS_FOLDER });
+  assert.throws(() => g.saveSettingsFromDialog(custom), /link is to a file, not a folder/);
+});
+
+test('a folder the user can only view is refused when saving', () => {
+  lines = number([P('JORDAN LEE')]);
+  global.Session = { getEffectiveUser: () => ({ getEmail: () => 'someone@example.com' }) };
+  global.DriveApp = {
+    Permission: { VIEW: 'VIEW', COMMENT: 'COMMENT', EDIT: 'EDIT', OWNER: 'OWNER' },
+    getFolderById: () => ({ getName: () => 'Team folder', isTrashed: () => false, getAccess: () => 'VIEW' }),
+    getFileById: () => ({ getMimeType: () => 'application/vnd.google-apps.folder' }),
+  };
+  try {
+    const custom = form('JL Resume', { useDefaultFolder: false, folderLink: FOLDER_LINK });
+    assert.throws(() => g.saveSettingsFromDialog(custom), /can only view that folder/);
+  } finally {
+    delete global.Session;
+  }
+});
+
+test('a folder the user can edit is saved', () => {
+  lines = number([P('JORDAN LEE')]);
+  global.Session = { getEffectiveUser: () => ({ getEmail: () => 'someone@example.com' }) };
+  global.DriveApp = {
+    Permission: { VIEW: 'VIEW', COMMENT: 'COMMENT', EDIT: 'EDIT', OWNER: 'OWNER' },
+    getFolderById: () => ({ getName: () => 'Applications', isTrashed: () => false, getAccess: () => 'EDIT' }),
+    getFileById: () => ({ getMimeType: () => 'application/vnd.google-apps.folder' }),
+  };
+  try {
+    const custom = form('JL Resume', { useDefaultFolder: false, folderLink: FOLDER_LINK });
+    assert.equal(g.saveSettingsFromDialog(custom).folderId, 'b'.repeat(30));
+  } finally {
+    delete global.Session;
+  }
+});

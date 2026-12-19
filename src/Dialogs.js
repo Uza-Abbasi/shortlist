@@ -7,6 +7,9 @@ const MESSAGES = {
   resume: "Can't open that resume. Check the link, and make sure you can open it with this Google account.",
   folder: "Can't open that folder. Check the link, or switch back to Tailored resumes.",
   folderTrashed: 'That folder is in the trash. Choose another folder in Shortlist → Settings, or switch back to Tailored resumes.',
+  notFolder: 'That link is to a file, not a folder. Paste the link to a Google Drive folder, or switch back to Tailored resumes.',
+  folderViewOnly: 'You can only view that folder, so Shortlist can\'t save into it. Choose a folder you can edit, or switch back to Tailored resumes.',
+  folderWrite: 'Can\'t save into that folder. Choose another folder in Shortlist → Settings, or switch back to Tailored resumes.',
   noResume: 'Add the link to your resume in Shortlist → Settings first.',
   noJobs: 'Shortlist couldn\'t find any jobs in this resume. It looks for lines with dates, like "2021 – Present", ' +
     'with bullets or short paragraphs under them. See "If the scan finds nothing" in the README.',
@@ -148,6 +151,7 @@ function openResume_(id) {
 }
 
 function openFolder_(id) {
+  if (!isFolderId_(id)) throw new Error(MESSAGES.notFolder);
   let folder;
   try {
     folder = DriveApp.getFolderById(id);
@@ -156,7 +160,29 @@ function openFolder_(id) {
     throw new Error(MESSAGES.folder);
   }
   if (folder.isTrashed()) throw new Error(MESSAGES.folderTrashed);
+  if (!canAddTo_(folder)) throw new Error(MESSAGES.folderViewOnly);
   return folder;
+}
+
+// DriveApp opens a file's ID as a folder without complaint, so a Doc link
+// pasted as the folder is caught by its type. If Drive can't say, it passes.
+function isFolderId_(id) {
+  try {
+    return DriveApp.getFileById(id).getMimeType() === 'application/vnd.google-apps.folder';
+  } catch (e) {
+    return true;
+  }
+}
+
+// Viewers and commenters can't save into a folder. Best effort: if Drive
+// can't say, the folder is used and Generate reports any problem.
+function canAddTo_(folder) {
+  try {
+    const access = folder.getAccess(Session.getEffectiveUser());
+    return access !== DriveApp.Permission.VIEW && access !== DriveApp.Permission.COMMENT;
+  } catch (e) {
+    return true;
+  }
 }
 
 // The file name's base when the user hasn't typed one: the resume's first

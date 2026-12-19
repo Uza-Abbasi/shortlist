@@ -151,3 +151,13 @@ test('when "Tailored resumes" can\'t be created next to the resume, it goes in M
   assert.equal(created.length, 1);
   assert.equal(out, created[0]);
 });
+
+// ---------- Carried-over fixes (post-beta): custom output folder ----------
+
+test('when the copy can\'t be saved in the chosen folder, Shortlist says so instead of Google\'s error', () => {
+  const chosen = folder('Team folder', false, []);
+  const original = { makeCopy: () => { throw new Error('Access denied: DriveApp.'); } };
+  global.DriveApp = { getFileById: () => original, getFolderById: () => chosen };
+  assert.throws(() => writeTailored_(Object.assign({}, SETTINGS, { folderId: 'f'.repeat(30) }), INPUT),
+    /Can't save into that folder/);
+});
