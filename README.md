@@ -2,9 +2,9 @@
 
 Tailor your Google Docs resume to a job posting. An AI chatbot suggests which jobs and bullets to keep, rewrite or remove; you approve every change. Shortlist then writes a tailored copy (a Google Doc and a PDF). Your original resume is never changed.
 
-It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (tested with free ChatGPT, even signed out). No API key, no code editor.
+It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (tested with free ChatGPT, even signed out). No API key, no code editor. If you'd rather click once, add a free Gemini key and Shortlist asks Gemini for you.
 
-> **Beta.** The copy-paste flow works end to end. One-click Gemini mode and a few other pieces are still to come: see [What's in the beta](#whats-in-the-beta). Please [open an issue](../../issues) if something goes wrong.
+> **Beta.** The copy-paste flow works end to end. A few pieces are still to come: see [What's in the beta](#whats-in-the-beta). Please [open an issue](../../issues) if something goes wrong.
 
 ## Install
 
@@ -22,7 +22,7 @@ It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (te
 | See, edit, create, and delete all your Google Docs documents | read your resume and write the tailored copy |
 | See, edit, create, and delete all of your Google Drive files | make the copy, save the PDF and create the "Tailored resumes" folder |
 | Display and run third-party web content in prompts and sidebars inside Google applications | show Shortlist's own pop-up windows |
-| Connect to an external service | nothing yet: it's for the upcoming Gemini mode. Google asks for every permission at once. |
+| Connect to an external service | only in Gemini mode, to send the prompt to Gemini. Google asks for every permission at once, so it's asked even if you never use Gemini. |
 
 Shortlist never edits your original resume, and in copy-paste mode it sends nothing anywhere. The only text that leaves Google is the prompt you paste into a chatbot yourself. The prompt holds your jobs and bullets, plus your other sections (like Summary, Education and Skills) for context. It leaves out your name and contact lines, any line with an email, phone number or link, and anything you marked **Not a job**.
 
@@ -40,6 +40,7 @@ Shortlist never edits your original resume, and in copy-paste mode it sends noth
    You can change it for each application.
 3. **File name:** a base name (e.g. "Jordan Lee Resume"), plus the company, role and date if you want them. A preview shows the result.
 4. **Output folder:** a "Tailored resumes" folder next to your resume, or any folder you paste a link to.
+5. **AI:** copy-paste with any chatbot (the default), or one click with a free Gemini key. For Gemini, create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey), paste it, and click **Save key**. The key is kept in your own private script settings, and Shortlist never shows it again. Pick **Fast** (a few seconds) or **Thorough** (can take a minute or more on the free tier). On Google's free tier, Google may use what you send to improve its products.
 
 ## Tailor your resume (each application)
 
@@ -47,6 +48,8 @@ Shortlist never edits your original resume, and in copy-paste mode it sends noth
 
 1. **The job.** Fill in the company and job title (for the file name), paste the job description, and pick what the AI may suggest: bullets and whole jobs, or bullets only.
 2. **Ask your AI.** Click **Copy prompt**, paste it into any chatbot, then copy its whole reply back into Shortlist and click **Check reply**. If the reply can't be read, Shortlist gives you a short message to send the chatbot so it can fix it.
+
+   In Gemini mode, click **Get suggestions from Gemini** instead and Shortlist goes straight to the review. **Copy prompt instead** is still there, for example when Gemini's free limit is used up.
 
    Prefer to skip the AI? **Skip the AI and edit by hand** takes you straight to the review screen with every bullet as it is.
 3. **Review.** Every suggestion is a card: **Accept**, **Edit** or **Reject** each rewrite; **Remove** or **Keep** each bullet. Shortlist flags rewrites that add, change or drop a number, or make your role sound bigger, and highlights words the AI added. The AI also ranks what to cut first if you need the resume shorter, with a **Remove** button for each.
@@ -67,7 +70,6 @@ Works now:
 - A tailored Google Doc and PDF, with duplicate names numbered "(2)", "(3)"…
 
 Coming next:
-- **Gemini mode:** one click with a free Gemini API key, instead of copy and paste.
 - A permission re-check if a box was left unticked on the permission screen.
 - Setup screenshots and a demo.
 

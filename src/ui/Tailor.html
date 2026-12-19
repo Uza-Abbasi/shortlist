@@ -139,6 +139,7 @@
   <div id="footJob" class="footer hidden">
     <button id="manualBtn">Skip the AI and edit by hand</button>
     <span class="grow"></span>
+    <button id="copyInstead" class="hidden">Copy prompt instead</button>
     <button class="primary" id="toAsk">Next: get suggestions</button>
   </div>
   <div id="footAsk" class="footer hidden">
@@ -203,19 +204,21 @@
     document.querySelectorAll('#steps span').forEach((s) => s.classList.toggle('on', s.dataset.step === step));
     window.scrollTo(0, 0);
   }
-  function run(name, args, onOk, busyText) {
+  function run(name, args, onOk, busyText, onFail) {
     if (busyText) busy(busyText);
     const runner = google.script.run
       .withSuccessHandler((r) => { busy(''); onOk(r); })
-      .withFailureHandler((e) => { busy(''); alertBox(cleanError(e)); });
+      .withFailureHandler((e) => { busy(''); (onFail || alertBox)(cleanError(e)); });
     runner[name](...args);
   }
   // One message at a time: a new one replaces the one before.
-  function alertBox(message) {
+  function alertBox(message, extra) {
     const old = $('alertBox');
     if (old) old.remove();
     const box = el('div', { id: 'alertBox', class: 'box error', style: 'position:fixed;left:16px;right:16px;bottom:64px;z-index:5' }, [
-      el('span', { text: message + ' ' }), el('button', { class: 'small', text: 'OK', onclick: () => box.remove() })]);
+      el('span', { text: message + ' ' }),
+      extra ? el('button', { class: 'small', text: extra.label, onclick: () => { box.remove(); extra.onclick(); } }) : null,
+      el('button', { class: 'small', text: 'OK', onclick: () => box.remove() })]);
     document.body.append(box);
   }
   // Selects the text and copies it (risk check S1: the clipboard API is blocked in dialogs).
@@ -236,6 +239,9 @@
         busy('');
         if (data.needsSetup) { $('setupMessage').textContent = data.message; show('needsSetup'); return; }
         S.data = data;
+        S.gemini = data.aiMode === 'gemini' && data.hasGeminiKey;
+        $('toAsk').textContent = S.gemini ? 'Get suggestions from Gemini' : 'Next: get suggestions';
+        $('copyInstead').classList.toggle('hidden', !S.gemini);
         S.model = data.model;
         const bullets = data.model.jobs.reduce((n, j) => n + j.bullets.length, 0);
         $('resumeName').textContent = data.resumeName;
@@ -275,8 +281,40 @@
   $('toAsk').addEventListener('click', () => {
     if (!checkJob(true)) return;
     S.manual = false;
+    if (S.gemini) askGemini(notesList()); else askFor(notesList());
+  });
+  $('copyInstead').addEventListener('click', () => {
+    if (!checkJob(true)) return;
+    S.manual = false;
     askFor(notesList());
   });
+
+  // Gemini mode: one click from the job (or Update suggestions) to the review.
+  // The same job, level and notes go straight back to the same review.
+  function askGemini(notes) {
+    const input = { model: S.model, jobDescription: $('jd').value.trim(), company: $('company').value.trim(),
+      role: $('role').value.trim(), level: S.level, notes };
+    const sig = JSON.stringify([input.jobDescription, input.company, input.role, input.level, notes]);
+    if (S.geminiSig === sig && S.reviewKey) { S.carry = false; show('stepReview'); return; }
+    run('askGeminiFor', [input], (r) => {
+      if (!r.result.ok) {
+        alertBox('Gemini\'s answer wasn\'t in the expected format. Try again, or copy the prompt into a chatbot instead.',
+          { label: 'Copy prompt instead', onclick: () => askFor(notes) });
+        return;
+      }
+      $('reply').value = r.reply;
+      S.result = r.result;
+      S.marks = r.marks;
+      S.reviewKey = reviewKey(r.reply);
+      S.geminiSig = sig;
+      S.viaGemini = true;
+      startReview();
+    }, 'Asking Gemini… this can take up to a minute', (message) => {
+      S.carry = false;
+      if (!$('stepReview').classList.contains('hidden')) alertBox(message, { label: 'Copy prompt instead', onclick: () => { S.carry = true; askFor(notes); } });
+      else { $('jobError').textContent = message; $('jobError').classList.remove('hidden'); }
+    });
+  }
 
   // Builds the prompt (with the gap notes, if any) and shows the Ask step.
   function askFor(notes) {
@@ -296,6 +334,8 @@
   $('manualBtn').addEventListener('click', () => {
     if (!checkJob(false)) return;
     S.manual = true;
+    S.viaGemini = false;
+    S.geminiSig = null;
     const key = reviewKey('');
     if (S.reviewKey === key) { show('stepReview'); return; }
     S.result = null;
@@ -324,6 +364,8 @@
       S.result = r.result;
       S.marks = r.marks;
       S.reviewKey = key;
+      S.geminiSig = null;
+      S.viaGemini = false;
       startReview();
     }, 'Checking the reply…');
   });
@@ -424,6 +466,7 @@
         el('div', { class: 'row' }, [el('button', { class: 'primary', text: 'Update suggestions', onclick: () => {
           if (!notesList().length) { alertBox('Write a note under at least one gap first.'); return; }
           S.carry = true;
+          if (S.gemini) { askGemini(notesList()); return; }
           $('reply').value = '';
           askFor(notesList());
         } })])]));
@@ -699,7 +742,7 @@
     $('counts').textContent = text;
   }
 
-  $('reviewBack').addEventListener('click', () => show(S.manual ? 'stepJob' : 'stepAsk'));
+  $('reviewBack').addEventListener('click', () => show(S.manual || S.viaGemini ? 'stepJob' : 'stepAsk'));
 
   // ---- 4. Generate ----------------------------------------------------------
   $('generateBtn').addEventListener('click', () => {
@@ -731,6 +774,8 @@
     S.jobs = {};
     S.bullets = {};
     S.reviewKey = null;
+    S.geminiSig = null;
+    S.viaGemini = false;
     $('replyError').classList.add('hidden');
     busy('Reading your resume…');
     load();

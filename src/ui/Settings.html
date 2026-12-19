@@ -65,10 +65,23 @@
     <input type="text" id="folderLink" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" disabled>
 
     <h2>AI</h2>
-    <p class="hint">
-      This beta uses <b>copy-paste with any AI chatbot</b> (ChatGPT, Claude, Gemini and others).
-      One-click mode with a free Gemini key is coming after the beta.
-    </p>
+    <label class="choice"><input type="radio" name="aiMode" value="paste" checked>
+      <span><b>Copy-paste with any AI chatbot</b><br><span class="hint">ChatGPT, Claude, Gemini or any other. Nothing to set up.</span></span></label>
+    <label class="choice"><input type="radio" name="aiMode" value="gemini">
+      <span><b>One click with a free Gemini key</b><br><span class="hint">Shortlist asks Gemini for you. Copy prompt stays available.</span></span></label>
+    <div id="geminiBlock" class="hidden" style="margin-left:24px">
+      <p class="hint">Create a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+        On the free tier, Google may use what you send (your resume and the job posting) to improve its products.</p>
+      <div id="keySaved" class="row hidden"><span>A Gemini key is saved.</span>
+        <button type="button" id="replaceKeyBtn">Replace key</button><button type="button" id="forgetKeyBtn">Remove key</button></div>
+      <div id="keyEntry" class="row"><input type="password" id="geminiKey" placeholder="Paste your Gemini key" autocomplete="off" style="flex:1">
+        <button type="button" id="saveKeyBtn">Save key</button></div>
+      <p id="keyStatus" class="hint"></p>
+      <label class="choice"><input type="radio" name="geminiModel" value="fast" checked>
+        <span><b>Fast</b> <span class="hint">— answers in a few seconds</span></span></label>
+      <label class="choice"><input type="radio" name="geminiModel" value="thorough">
+        <span><b>Thorough</b> <span class="hint">— can take a minute or more on the free tier</span></span></label>
+    </div>
   </form>
 
   <div class="footer">
@@ -122,6 +135,9 @@
         document.querySelector('input[name=folder][value=custom]').checked = true;
         $('folderLink').value = data.folderLink;
       }
+      document.querySelector('input[name=aiMode][value="' + s.aiMode + '"]').checked = true;
+      document.querySelector('input[name=geminiModel][value="' + s.geminiModel + '"]').checked = true;
+      showKeySaved(data.hasGeminiKey);
       syncControls();
       labelDateFormats();
       if (data.scan) showScan(data.scan);
@@ -218,8 +234,33 @@
     $('dateFormat').disabled = !$('includeDate').checked;
     $('sortableHint').classList.toggle('hidden', !$('includeDate').checked);
     $('folderLink').disabled = !document.querySelector('input[name=folder][value=custom]').checked;
+    $('geminiBlock').classList.toggle('hidden', !document.querySelector('input[name=aiMode][value=gemini]').checked);
     updatePreview();
   }
+
+  // ---- Gemini key: saved on its own, and never sent back to this dialog ----
+  function showKeySaved(saved) {
+    $('keySaved').classList.toggle('hidden', !saved);
+    $('keyEntry').classList.toggle('hidden', saved);
+    $('geminiKey').value = '';
+  }
+  function saveKey(then) {
+    $('keyStatus').textContent = 'Saving the key…';
+    google.script.run
+      .withSuccessHandler(() => { showKeySaved(true); $('keyStatus').textContent = 'Key saved.'; if (then) then(); })
+      .withFailureHandler((e) => { $('keyStatus').textContent = cleanError(e); $('saveBtn').disabled = false; })
+      .saveGeminiKey($('geminiKey').value);
+  }
+  $('saveKeyBtn').addEventListener('click', () => saveKey());
+  $('geminiKey').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); saveKey(); } });
+  $('replaceKeyBtn').addEventListener('click', () => { $('keySaved').classList.add('hidden'); $('keyEntry').classList.remove('hidden'); $('geminiKey').focus(); });
+  $('forgetKeyBtn').addEventListener('click', () => {
+    google.script.run
+      .withSuccessHandler(() => { showKeySaved(false); $('keyStatus').textContent = 'Key removed. Shortlist will use copy-paste until you add one.'; })
+      .withFailureHandler((e) => { $('keyStatus').textContent = cleanError(e); })
+      .forgetGeminiKey();
+  });
+  document.querySelectorAll('input[name=aiMode]').forEach((r) => r.addEventListener('change', syncControls));
 
   ['includeCompany', 'includeRole', 'includeDate', 'dateFormat'].forEach((id) => $(id).addEventListener('change', syncControls));
   $('base').addEventListener('input', updatePreview);
@@ -240,6 +281,13 @@
     const custom = document.querySelector('input[name=folder][value=custom]').checked;
     if (!$('resumeLink').value.trim()) { showSave('Paste the link to your resume first.', true); return; }
     if (custom && !$('folderLink').value.trim()) { showSave('Paste the folder link, or choose Tailored resumes.', true); return; }
+    const gemini = document.querySelector('input[name=aiMode][value=gemini]').checked;
+    // A key pasted but not yet saved is saved first.
+    if (gemini && $('geminiKey').value.trim() && !$('keyEntry').classList.contains('hidden')) {
+      $('saveBtn').disabled = true;
+      saveKey(() => { $('saveBtn').disabled = false; $('saveBtn').click(); });
+      return;
+    }
     $('saveBtn').disabled = true;
     showSave('Saving…', false);
     google.script.run
@@ -250,7 +298,9 @@
           $('base').value = saved.fileName.base;
           updatePreview();
         }
-        showSave('Saved. Next: Shortlist → Tailor resume.', false);
+        showSave(gemini && $('keySaved').classList.contains('hidden')
+          ? 'Saved. Add your Gemini key above to use one click; until then, Tailor uses copy-paste.'
+          : 'Saved. Next: Shortlist → Tailor resume.', false);
         if (!rows) scan(false);
       })
       .withFailureHandler((e) => { $('saveBtn').disabled = false; showSave(cleanError(e), true); })
@@ -260,6 +310,8 @@
         fileName: fileNameValues(),
         useDefaultFolder: !custom,
         folderLink: $('folderLink').value.trim(),
+        aiMode: gemini ? 'gemini' : 'paste',
+        geminiModel: document.querySelector('input[name=geminiModel]:checked').value,
         rows: rows,
       });
   });

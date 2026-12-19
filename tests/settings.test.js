@@ -12,6 +12,8 @@ test('nothing saved yet gives the design defaults', () => {
     level: 2,
     fileName: { base: '', includeCompany: true, includeRole: false, includeDate: false, dateFormat: 'full' },
     folderId: '',
+    aiMode: 'paste',
+    geminiModel: 'fast',
     prefs: { locked: [], ignored: [], included: [] },
   });
 });

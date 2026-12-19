@@ -30,6 +30,7 @@ function settingsDialogData() {
     }
   }
   if (settings.folderId) data.folderLink = 'https://drive.google.com/drive/folders/' + settings.folderId;
+  data.hasGeminiKey = hasGeminiKey_();
   return data;
 }
 
@@ -78,6 +79,8 @@ function saveSettingsFromDialog(form) {
     level: form.level,
     fileName,
     folderId,
+    aiMode: form.aiMode,
+    geminiModel: form.geminiModel,
     prefs: form.rows ? prefsFromChoices(form.rows) : loadSettings_().prefs,
   });
 }
@@ -109,7 +112,8 @@ function tailorDialogData() {
   const model = parseResume(readResume(doc).lines, settings.prefs);
   if (!model.jobs.length) throw new Error(MESSAGES.noJobs);
   if (!model.jobs.some((j) => j.bullets.length)) throw new Error(MESSAGES.noBullets);
-  return { needsSetup: false, resumeName: doc.getName(), level: settings.level, fileName: settings.fileName, model };
+  return { needsSetup: false, resumeName: doc.getName(), level: settings.level, fileName: settings.fileName, model,
+    aiMode: settings.aiMode, geminiModel: settings.geminiModel, hasGeminiKey: hasGeminiKey_() };
 }
 
 /** input.notes: the gap notes, [{ requirement, note }], for Update suggestions. */
