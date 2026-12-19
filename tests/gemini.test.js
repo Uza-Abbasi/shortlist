@@ -123,3 +123,16 @@ test('Ask Gemini builds the prompt, asks, and returns the checked reply and its 
   assert.equal(r.result.bullets['J3.B2'].action, 'remove');
   assert.ok(JSON.parse(fetched.options.payload).contents[0].parts[0].text.includes('[J3.B2] Organized team files'));
 });
+
+// Found on Google (2026-12-19): new AI Studio keys start with "AQ." and Google
+// answers 401 ACCESS_TOKEN_TYPE_UNSUPPORTED. Making another key doesn't help,
+// so the message says so instead of sending the person round in circles.
+test('a new-format key that Google refuses gets its own message, pointing to Copy prompt and the README', () => {
+  props = { GEMINI_KEY: 'AQ.KEY' };
+  respond(401, { error: { code: 401, message: 'API key not valid. Please pass a valid API key.', status: 'UNAUTHENTICATED',
+    details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'ACCESS_TOKEN_TYPE_UNSUPPORTED' }] } });
+  assert.throws(() => g.askGemini_('P', 'fast'), (e) => /AQ\./.test(e.message) && /Copy prompt/.test(e.message) && /README/.test(e.message) &&
+    !/create a new one/.test(e.message));
+  respond(401, { error: { code: 401, message: 'API key not valid.', status: 'UNAUTHENTICATED' } });
+  assert.throws(() => g.askGemini_('P', 'fast'), /Gemini didn't accept that key/);
+});

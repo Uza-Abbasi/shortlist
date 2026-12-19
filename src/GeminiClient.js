@@ -13,6 +13,8 @@ const GEMINI_MESSAGES = {
   noKey: 'Add a Gemini key in Shortlist → Settings, or use Copy prompt.',
   emptyKey: 'Paste your Gemini key first.',
   badKey: 'Gemini didn\'t accept that key. Check it in Shortlist → Settings, or create a new one at ' + GEMINI_KEY_PAGE + '.',
+  keyType: 'Google is refusing this kind of Gemini key right now (new keys that start with "AQ." get this error), so making ' +
+    'another key may not help. Use Copy prompt for now, and see "Gemini key refused" in the README.',
   quota: 'Gemini\'s free limit is used up for now. Use Copy prompt instead, or try again later.',
   model: 'Gemini couldn\'t find that model. Switch between Fast and Thorough in Shortlist → Settings, or use Copy prompt.',
   busy: 'Gemini is busy right now. Try again in a minute, or use Copy prompt.',
@@ -81,7 +83,9 @@ function askGemini_(prompt, choice) {
 function geminiErrorMessage_(code, body) {
   const error = (body && body.error) || {};
   const detail = String(error.status || '') + ' ' + String(error.message || '');
+  const reasons = (error.details || []).map((d) => String((d && d.reason) || ''));
   if (code === 429) return GEMINI_MESSAGES.quota;
+  if (reasons.includes('ACCESS_TOKEN_TYPE_UNSUPPORTED')) return GEMINI_MESSAGES.keyType;
   if (code === 401 || code === 403 || (code === 400 && /api[ _]?key/i.test(detail))) return GEMINI_MESSAGES.badKey;
   if (code === 404) return GEMINI_MESSAGES.model;
   if (code >= 500) return GEMINI_MESSAGES.busy;

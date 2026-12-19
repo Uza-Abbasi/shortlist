@@ -95,6 +95,7 @@ Shortlist finds a job by a line with a **date range**, with bullets or short par
 - **Work or school Google account:** some admins block unverified scripts. Use a personal Gmail account instead.
 - **Several Google accounts signed in to one browser:** Apps Script pop-ups sometimes fail to open. Use a browser profile or a private window signed in to just one account.
 - **"Your resume changed while you were reviewing":** you edited the original resume after starting. Nothing was created; start Tailor resume again.
+- **Gemini key refused:** new keys from AI Studio start with "AQ.", and in December 2026 Google often refuses them with the error `ACCESS_TOKEN_TYPE_UNSUPPORTED`. Many developers have reported this, and it isn't something Shortlist can fix. Until Google does, use **Copy prompt**: you can still paste it into Gemini at gemini.google.com. Older keys that start with "AIza" still work.
 
 ## Development
 
