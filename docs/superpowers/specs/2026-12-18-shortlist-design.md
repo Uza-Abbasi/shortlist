@@ -90,7 +90,7 @@ Settings can be reopened at any time: change the resume, the default level, the 
    - *Copy-paste:* **Copy prompt** → paste into ChatGPT, Claude, Gemini, etc. → paste the reply back.
    - *Gemini mode:* **Get suggestions** is the main button; **Copy prompt** stays available as a fallback (e.g. when the free limit is reached).
 3. **Review** (a large modal dialog, not the narrow sidebar):
-   - **Gaps first.** Requirements the resume doesn't show, each with *Add what you have*. The user writes rough notes, then clicks **Update suggestions**. This runs the AI again, with one more paste in copy-paste mode or one click in Gemini mode, and the AI returns **Add** suggestions for new bullets under the job that fits best. Gaps come first so notes are added before any approvals; approvals made before an update are kept for suggestions that didn't change.
+   - **Gaps first.** Requirements the resume doesn't show, each with *Add what you have*. The user writes rough notes, then clicks **Update suggestions**. This runs the AI again, with one more paste in copy-paste mode or one click in Gemini mode, and the AI returns **Add** suggestions for new bullets under the job that fits best. Gaps come first so notes are added before any approvals; approvals made before an update are kept for suggestions that didn't change, and the user's own work (edited text, a bullet or job removed by hand) is always kept.
    - **Per job:** a suggested whole-job removal (if any), then each bullet with its suggestion:
      - **Keep**
      - **Rewrite:** original crossed out, new text below with added words highlighted, reason

@@ -89,7 +89,7 @@
   <!-- 2. Ask your AI -->
   <div id="stepAsk" class="hidden">
     <div id="askNotes" class="box notice hidden"><b>This prompt includes your gap notes.</b>
-      Paste it into the same chat or a new one, then paste the new reply below. Your choices stay for suggestions that come back the same.</div>
+      Paste it into the same chat or a new one, then paste the new reply below. Your own edits stay, and so do choices on suggestions that come back the same.</div>
     <h2>1. Copy the prompt</h2>
     <p class="hint">It holds the job description, the jobs and bullets from your resume, and Shortlist's rules (no made-up facts, no inflated roles).</p>
     <textarea id="prompt" rows="4" readonly></textarea>
@@ -294,8 +294,10 @@
   function askGemini(notes) {
     const input = { model: S.model, jobDescription: $('jd').value.trim(), company: $('company').value.trim(),
       role: $('role').value.trim(), level: S.level, notes };
-    const sig = JSON.stringify([input.jobDescription, input.company, input.role, input.level, notes]);
+    // Company and job title only name the file, so changing them reuses the review.
+    const sig = JSON.stringify([input.jobDescription, input.level, notes]);
     if (S.geminiSig === sig && S.reviewKey) { S.carry = false; show('stepReview'); return; }
+    if (S.reviewKey && !S.manual) S.carry = true;
     run('askGeminiFor', [input], (r) => {
       if (!r.result.ok) {
         alertBox('Gemini\'s answer wasn\'t in the expected format. Try again, or copy the prompt into a chatbot instead.',
@@ -378,8 +380,9 @@
   }
 
   // ---- 3. Review ------------------------------------------------------------
-  // After Update suggestions, a choice made on the last review carries over
-  // when the same suggestion comes back (design §3.2).
+  // After Update suggestions, the person's own work carries over (their edited
+  // text, a bullet or job they removed by hand); a choice on the AI's
+  // suggestion carries over when the same suggestion comes back (design §3.2).
   function startReview() {
     const before = S.carry ? { jobs: S.level === 2 ? S.jobs : {}, bullets: S.bullets, adds: S.adds } : { jobs: {}, bullets: {}, adds: [] };
     S.carry = false;
@@ -389,14 +392,15 @@
       const js = S.result ? S.result.jobs[job.id] : null;
       const j = { suggested: !!js && js.action === 'remove', reason: js ? js.reason : '', choice: null };
       const old = before.jobs[job.id];
-      if (old && old.suggested === j.suggested) j.choice = old.choice;
+      if (old && (old.choice === 'remove' || old.suggested === j.suggested)) j.choice = old.choice;
       S.jobs[job.id] = j;
       job.bullets.forEach((b) => {
         const s = S.result ? S.result.bullets[b.id] : null;
         const st = { kind: s ? s.action : 'keep', text: s ? s.text : '', reason: s ? s.reason : '',
           flags: s ? s.flags : [], choice: null, edit: '', editing: false };
         const prev = before.bullets[b.id];
-        if (prev && prev.kind === st.kind && prev.text === st.text) { st.choice = prev.choice; st.edit = prev.edit; }
+        const own = prev && (prev.choice === 'edit' || prev.choice === 'remove');
+        if (prev && (own || (prev.kind === st.kind && prev.text === st.text))) { st.choice = prev.choice; st.edit = prev.edit; }
         S.bullets[b.id] = st;
       });
     });

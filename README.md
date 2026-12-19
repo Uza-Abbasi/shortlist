@@ -66,7 +66,7 @@ Works now:
 - Settings with resume scan, Always keep / Not a job, default level, file name options and output folder.
 - The copy-paste flow with any chatbot, with a fix-up message for unreadable replies.
 - The review screen: rewrites, bullet and job removals, flags for numbers and stronger claims, added-word highlights, warnings and the cut-first list.
-- **Gap notes:** under each thing the posting asks for that your resume doesn't show, write a rough note ("I wrote dbt models for our usage report"), then click **Update suggestions**. Paste the new prompt into your chatbot, and it suggests new bullets from your notes under the job that fits best. You accept, edit or reject each one, and choices you already made stay for suggestions that come back the same. Notes are for this application only.
+- **Gap notes:** under each thing the posting asks for that your resume doesn't show, write a rough note ("I wrote dbt models for our usage report"), then click **Update suggestions**. Paste the new prompt into your chatbot, and it suggests new bullets from your notes under the job that fits best. You accept, edit or reject each one, Your own edits and anything you removed by hand stay, and choices on the AI's suggestions stay when the same suggestion comes back. Notes are for this application only.
 - Edit by hand, without an AI.
 - A tailored Google Doc and PDF, with duplicate names numbered "(2)", "(3)"…
 
