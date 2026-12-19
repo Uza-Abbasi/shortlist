@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const { loadSrc } = require('./helpers/loadSrc');
 
 global.DocumentApp = { ElementType: { TABLE_CELL: 'TABLE_CELL', BODY_SECTION: 'BODY_SECTION' } };
-const { replaceText_, removeParagraph_, outputFolder_, existingNames_ } =
-  loadSrc('EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
+const { replaceText_, removeParagraph_, outputFolder_, existingNames_, writeTailored_ } =
+  loadSrc('FileNamer.js', 'EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
 
 // A paragraph whose characters each carry a font size and a link. Inserted
 // text takes both from the character before it, as Google Docs does.
@@ -113,4 +113,28 @@ test('a chosen output folder that is in the trash is refused', () => {
 test('names of files in the trash do not count as taken', () => {
   const f = folder('Tailored resumes', false, [file('Jordan Lee Resume – Acme', true), file('Jordan Lee Resume – Globex.pdf', false)]);
   assert.deepEqual(existingNames_(f), ['Jordan Lee Resume – Globex']);
+});
+
+// ---------- Carried-over fixes (post-beta): Google errors ----------
+
+const SETTINGS = { resumeId: 'r', folderId: '', fileName: { base: 'Jordan Lee Resume', includeCompany: false } };
+const INPUT = { company: '', role: '', today: { year: 2026, month: 12, day: 18 }, model: { jobs: [] }, decisions: {}, level: 2 };
+
+test('a resume that was deleted or unshared gives Shortlist\'s message, not Google\'s', () => {
+  global.DriveApp = { getFileById: () => { throw new Error('No item with the given ID could be found.'); } };
+  assert.throws(() => writeTailored_(SETTINGS, INPUT), /Can't open that resume\./);
+});
+
+test('when generating fails, the first error is shown even if trashing the partial copy fails too', () => {
+  const out = folder('Tailored resumes', false, []);
+  const parent = { getFoldersByName: () => iter([out]) };
+  const copy = { getId: () => 'copy', setTrashed: () => { throw new Error('Drive said no'); } };
+  const original = { getParents: () => iter([parent]), makeCopy: () => copy };
+  global.DriveApp = { getFileById: () => original };
+  global.DocumentApp.openById = () => { throw new Error('Docs is busy'); };
+  try {
+    assert.throws(() => writeTailored_(SETTINGS, INPUT), /Docs is busy/);
+  } finally {
+    delete global.DocumentApp.openById;
+  }
 });

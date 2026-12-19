@@ -7,7 +7,7 @@
 const DEFAULT_FOLDER_NAME = 'Tailored resumes';
 
 function writeTailored_(settings, input) {
-  const original = DriveApp.getFileById(settings.resumeId);
+  const original = resumeFile_(settings.resumeId);
   const folder = outputFolder_(settings, original);
   const f = settings.fileName;
   const name = dedupeName(buildFileName({
@@ -37,9 +37,19 @@ function writeTailored_(settings, input) {
     pdf = folder.createFile(copy.getAs(MimeType.PDF)).setName(name + '.pdf');
     return { name, docUrl: copy.getUrl(), pdfUrl: pdf.getUrl(), folderUrl: folder.getUrl(), folderName: folder.getName() };
   } catch (e) {
-    copy.setTrashed(true);
-    if (pdf) pdf.setTrashed(true);
+    // Clean up what was made, but show the first error even if that fails.
+    try { copy.setTrashed(true); } catch (ignored) { /* the first error matters more */ }
+    try { if (pdf) pdf.setTrashed(true); } catch (ignored) { /* the first error matters more */ }
     throw e;
+  }
+}
+
+// The resume as a Drive file, with Shortlist's message if it was deleted or unshared.
+function resumeFile_(id) {
+  try {
+    return DriveApp.getFileById(id);
+  } catch (e) {
+    throw new Error(MESSAGES.resume);
   }
 }
 
