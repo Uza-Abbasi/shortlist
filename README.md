@@ -4,7 +4,7 @@ Tailor your Google Docs resume to a job posting. An AI chatbot suggests which jo
 
 It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (tested with free ChatGPT, even signed out). No API key, no code editor.
 
-> **Beta.** The copy-paste flow works end to end. One-click Gemini mode, gap notes and a few other pieces are still to come: see [What's in the beta](#whats-in-the-beta). Please [open an issue](../../issues) if something goes wrong.
+> **Beta.** The copy-paste flow works end to end. One-click Gemini mode and a few other pieces are still to come: see [What's in the beta](#whats-in-the-beta). Please [open an issue](../../issues) if something goes wrong.
 
 ## Install
 
@@ -62,12 +62,12 @@ Works now:
 - Settings with resume scan, Always keep / Not a job, default level, file name options and output folder.
 - The copy-paste flow with any chatbot, with a fix-up message for unreadable replies.
 - The review screen: rewrites, bullet and job removals, flags for numbers and stronger claims, added-word highlights, warnings and the cut-first list.
+- **Gap notes:** under each thing the posting asks for that your resume doesn't show, write a rough note ("I wrote dbt models for our usage report"), then click **Update suggestions**. Paste the new prompt into your chatbot, and it suggests new bullets from your notes under the job that fits best. You accept, edit or reject each one, and choices you already made stay for suggestions that come back the same. Notes are for this application only.
 - Edit by hand, without an AI.
 - A tailored Google Doc and PDF, with duplicate names numbered "(2)", "(3)"…
 
 Coming next:
 - **Gemini mode:** one click with a free Gemini API key, instead of copy and paste.
-- **Gap notes:** the AI's list of what the posting asks for and your resume doesn't show is shown read-only for now. Next, you'll be able to add notes ("I did use SQL at my last job") and get suggested bullets.
 - A permission re-check if a box was left unticked on the permission screen.
 - Setup screenshots and a demo.
 
