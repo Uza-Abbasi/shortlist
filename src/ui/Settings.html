@@ -239,7 +239,9 @@
   }
 
   // ---- Gemini key: saved on its own, and never sent back to this dialog ----
+  let hasKey = false;
   function showKeySaved(saved) {
+    hasKey = saved;
     $('keySaved').classList.toggle('hidden', !saved);
     $('keyEntry').classList.toggle('hidden', saved);
     $('geminiKey').value = '';
@@ -298,7 +300,9 @@
           $('base').value = saved.fileName.base;
           updatePreview();
         }
-        showSave(gemini && $('keySaved').classList.contains('hidden')
+        // Replace key with nothing pasted keeps the key that's saved.
+        if (hasKey && !$('keyEntry').classList.contains('hidden')) showKeySaved(true);
+        showSave(gemini && !hasKey
           ? 'Saved. Add your Gemini key above to use one click; until then, Tailor uses copy-paste.'
           : 'Saved. Next: Shortlist → Tailor resume.', false);
         if (!rows) scan(false);

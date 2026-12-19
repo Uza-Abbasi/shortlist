@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const { loadSrc } = require('./helpers/loadSrc');
 
 global.DocumentApp = { ElementType: { TABLE_CELL: 'TABLE_CELL', BODY_SECTION: 'BODY_SECTION' } };
-const { replaceText_, removeParagraph_, outputFolder_, existingNames_, writeTailored_, addBulletAfter_ } =
-  loadSrc('FileNamer.js', 'EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
+const { replaceText_, removeParagraph_, outputFolder_, existingNames_, writeTailored_, addBulletAfter_, applyPlan_, planEdits, parseResume } =
+  loadSrc('FileNamer.js', 'ResumeParser.js', 'EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
+const { P, LI, number } = require('./helpers/lines');
 
 // A paragraph whose characters each carry a font size and a link. Inserted
 // text takes both from the character before it, as Google Docs does.
@@ -243,4 +244,45 @@ test('a paragraph bullet keeps its typed marker, and a second add goes after the
   const second = addBulletAfter_(first, 'Mentored 2 analysts', '• ');
   assert.deepEqual(body.children.map((x) => x.text.getText()), ['• Ran weekly reviews', '• Wrote dbt models', '• Mentored 2 analysts']);
   assert.equal(second.kind, 'PARAGRAPH');
+});
+
+test('when the copy fails in the chosen folder for another reason, Google\'s error is kept, not blamed on the folder', () => {
+  const chosen = folder('Team folder', false, []);
+  const original = { makeCopy: () => { throw new Error('Service error: Drive'); } };
+  global.DriveApp = { getFileById: () => original, getFolderById: () => chosen };
+  assert.throws(() => writeTailored_(Object.assign({}, SETTINGS, { folderId: 'f'.repeat(30) }), INPUT),
+    (e) => /Service error: Drive/.test(e.message) && !/Can't save into that folder/.test(e.message));
+});
+
+test('one job with a rewrite, an added bullet and its last bullet removed: the add takes the last bullet\'s place, with no empty line', () => {
+  global.DocumentApp.ElementType.LIST_ITEM = 'LIST_ITEM';
+  // The job's last bullet is the last line of its table cell, as in Google's templates.
+  const lines = number([P('Litware — Data Analyst'), P('Seattle, WA · Jun 2018 – Mar 2021'),
+    LI('Built monthly revenue forecasts'), LI('Created dashboards for 5 teams'), LI('Organized team files')]);
+  const model = parseResume(lines, {});
+  const cell = docContainer();
+  cell.getType = () => 'TABLE_CELL';
+  cell.getNumChildren = () => cell.children.length;
+  cell.asTableCell = () => ({ appendParagraph: (t) => { const e = bulletIn(cell, 'PARAGRAPH', [[t || ' ', 11]]); e.blank = true; cell.children.push(e); return e; },
+    getParentRow: () => ({ getMinimumHeight: () => 0, setMinimumHeight: () => {} }) });
+  const elements = lines.map((l) => bulletIn(cell, l.type === 'listItem' ? 'LIST_ITEM' : 'PARAGRAPH', [[l.text, 11]]));
+  elements.forEach((e) => { cell.children.push(e); });
+  cell.children.forEach((e) => { e.removeFromParent = () => cell.children.splice(cell.children.indexOf(e), 1); });
+  const insert = (k, item) => { item.getParent = () => cell; item.removeFromParent = () => cell.children.splice(cell.children.indexOf(item), 1); cell.children.splice(k, 0, item); return item; };
+  cell.insertListItem = insert;
+  cell.insertParagraph = insert;
+
+  const plan = planEdits(model, { bullets: { 'J1.B1': { action: 'rewrite', text: 'Built monthly revenue forecasts in SQL' }, 'J1.B3': { action: 'remove' } },
+    adds: [{ job: 'J1', text: 'Wrote dbt models for reporting' }] }, 2);
+  applyPlan_(plan, elements);
+  assert.deepEqual(cell.children.map((e) => e.text.getText()), ['Litware — Data Analyst', 'Seattle, WA · Jun 2018 – Mar 2021',
+    'Built monthly revenue forecasts in SQL', 'Created dashboards for 5 teams', 'Wrote dbt models for reporting']);
+  assert.equal(cell.children.some((e) => e.blank), false);
+});
+
+test('a passing Google error that mentions "accessing" isn\'t blamed on the chosen folder', () => {
+  const chosen = folder('Team folder', false, []);
+  const original = { makeCopy: () => { throw new Error('Service error: Drive failed while accessing document'); } };
+  global.DriveApp = { getFileById: () => original, getFolderById: () => chosen };
+  assert.throws(() => writeTailored_(Object.assign({}, SETTINGS, { folderId: 'f'.repeat(30) }), INPUT), /failed while accessing/);
 });

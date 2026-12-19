@@ -21,6 +21,8 @@ const GEMINI_MESSAGES = {
   empty: 'Gemini sent back an empty answer. Try again, or use Copy prompt.',
   other: 'Gemini couldn\'t answer that (error {code}). Try again, or use Copy prompt.',
   network: 'Couldn\'t reach Gemini. Try again, or use Copy prompt.',
+  timeout: 'Gemini took too long to answer. Try again, or use Copy prompt.',
+  timeoutThorough: 'Gemini took too long to answer. Try again, choose Fast in Shortlist → Settings, or use Copy prompt.',
 };
 
 const GEMINI_STRING = { type: 'string' };
@@ -67,7 +69,8 @@ function askGemini_(prompt, choice) {
   try {
     response = UrlFetchApp.fetch(request.url, request.options);
   } catch (e) {
-    throw new Error(GEMINI_MESSAGES.network);
+    if (!/timed? ?out/i.test(String(e && e.message))) throw new Error(GEMINI_MESSAGES.network);
+    throw new Error(choice === 'thorough' ? GEMINI_MESSAGES.timeoutThorough : GEMINI_MESSAGES.timeout);
   }
   const code = response.getResponseCode();
   let body = null;
