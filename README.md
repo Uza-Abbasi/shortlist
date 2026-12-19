@@ -2,9 +2,13 @@
 
 Tailor your Google Docs resume to a job posting. An AI chatbot suggests which jobs and bullets to keep, rewrite or remove; you approve every change. Shortlist then writes a tailored copy (a Google Doc and a PDF). Your original resume is never changed.
 
+![Demo: Shortlist opens from the resume, the job posting is pasted, a chatbot suggests changes, each one is accepted or rejected, a gap note becomes a new bullet, and Shortlist writes the tailored Doc](docs/images/demo.gif)
+
+<sub>A made-up resume, start to finish (also as a [video](docs/demo.mp4)). The dialogs are Shortlist's own; the document and chatbot windows are simplified stand-ins.</sub>
+
 It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (tested with free ChatGPT, even signed out). No API key, no code editor. If you'd rather click once, add a free Gemini key and Shortlist asks Gemini for you.
 
-> **Beta.** The copy-paste flow works end to end. A few pieces are still to come: see [What's in the beta](#whats-in-the-beta). Please [open an issue](../../issues) if something goes wrong.
+> **Beta.** The copy-paste flow is tested end to end. Gemini mode is new, and Google is refusing some new keys right now: see [Troubleshooting](#troubleshooting). Please [open an issue](../../issues) if something goes wrong.
 
 ## Install
 
@@ -105,9 +109,6 @@ Works now:
 - Edit by hand, without an AI.
 - A tailored Google Doc and PDF, with duplicate names numbered "(2)", "(3)"…
 
-Coming next:
-- A short demo.
-
 ## Known limits
 
 - **Table-based resumes:** when Shortlist removes lines from a table (many Google templates use one for layout), rows lose any minimum height the template set, so they shrink to fit what's left.
@@ -142,7 +143,7 @@ npm test
 
 Tests need Node 20 or later and no other dependencies. To push changes to your own copy, use [clasp](https://github.com/google/clasp) with `rootDir` set to `src`.
 
-The screenshots in `docs/images` come from the made-up resume in `tests/`. After changing a dialog, retake them with `npm run screenshots` (needs Google Chrome and Node 22 or later; set `CHROME` to Chrome's path if it isn't in the usual macOS place). The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
+The screenshots in `docs/images` come from the made-up resume in `tests/`. After changing a dialog, retake them with `npm run screenshots` (needs Google Chrome and Node 22 or later; set `CHROME` to Chrome's path if it isn't in the usual macOS place). `npm run demo` re-records the demo GIF and video the same way; it also needs macOS with Xcode's command line tools, which encode the video. The design is in [`docs/superpowers/specs/2026-12-18-shortlist-design.md`](docs/superpowers/specs/2026-12-18-shortlist-design.md).
 
 ## License
 
