@@ -112,6 +112,8 @@ function checkAnswer(replyText, model, opts) {
     let addText = cleanSuggestion_(s.text);
     if (!addText) return;
     const bullets = jobsById[job].bullets;
+    // A new bullet copies the look of the job's last bullet, so a job with none can't take one.
+    if (!bullets.length) return warn('The AI suggested a new bullet for "' + jobsById[job].header + '", but that job has no bullets to copy the look from, so it was left out. Add it in the Doc by hand if you want it.');
     addText = matchEnding_(addText, bullets.filter((b) => endsWithPeriod_(b.text)).length > bullets.length / 2);
     const source = notes.map((n) => n.note).concat(bullets.map((b) => b.text)).join(' ');
     const flags = newNumbers_(source, addText) ? ['new-number'] : [];

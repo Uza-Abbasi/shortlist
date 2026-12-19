@@ -24,7 +24,8 @@ function writeTailored_(settings, input) {
   try {
     copy = original.makeCopy(name, folder);
   } catch (e) {
-    throw settings.folderId ? new Error(MESSAGES.folderWrite) : e;
+    // Only an access problem is the chosen folder's fault; anything else keeps Google's message.
+    throw settings.folderId && /access|permission|denied|not found|forbidden/i.test(String(e && e.message)) ? new Error(MESSAGES.folderWrite) : e;
   }
   let pdf = null;
   try {
@@ -34,15 +35,7 @@ function writeTailored_(settings, input) {
     if (!sameResume(input.model, copyModel)) {
       throw new Error('Your resume changed while you were reviewing. Nothing was created. Start Tailor resume again to use the new version.');
     }
-    const plan = planEdits(copyModel, input.decisions, input.level);
-    plan.rewrites.forEach((r) => replaceText_(read.elements[r.i], r.text, r.marker));
-    // Adds go after rewrites, so a rewritten last bullet's look is the one
-    // copied. A job's adds follow each other in the order they were approved.
-    const lastAdded = {};
-    plan.adds.forEach((a) => {
-      lastAdded[a.job] = addBulletAfter_(lastAdded[a.job] || read.elements[a.after], a.text, a.marker);
-    });
-    plan.removals.forEach((i) => removeParagraph_(read.elements[i]));
+    applyPlan_(planEdits(copyModel, input.decisions, input.level), read.elements);
     doc.saveAndClose();
 
     pdf = folder.createFile(copy.getAs(MimeType.PDF)).setName(name + '.pdf');
@@ -53,6 +46,19 @@ function writeTailored_(settings, input) {
     try { if (pdf) pdf.setTrashed(true); } catch (ignored) { /* the first error matters more */ }
     throw e;
   }
+}
+
+// Rewrites, then adds, then removals. Adds go after rewrites, so a rewritten
+// last bullet's look is the one copied, and before removals, so a removed last
+// bullet still marks the spot (and the add keeps its cell from emptying). A
+// job's adds follow each other in the order they were approved.
+function applyPlan_(plan, elements) {
+  plan.rewrites.forEach((r) => replaceText_(elements[r.i], r.text, r.marker));
+  const lastAdded = {};
+  plan.adds.forEach((a) => {
+    lastAdded[a.job] = addBulletAfter_(lastAdded[a.job] || elements[a.after], a.text, a.marker);
+  });
+  plan.removals.forEach((i) => removeParagraph_(elements[i]));
 }
 
 // The resume as a Drive file, with Shortlist's message if it was deleted or unshared.

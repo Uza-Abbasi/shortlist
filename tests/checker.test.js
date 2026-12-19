@@ -433,3 +433,12 @@ test('a missing or unknown level is treated as level 1 (bullets only)', () => {
   assert.equal(check(r, { level: 'three' }).jobs.J3.action, 'keep');
   assert.equal(check(r, { level: 2 }).jobs.J3.action, 'remove');
 });
+
+test('an add for a job with no bullets is left out with a note: there is no bullet to copy the look from', () => {
+  const m = model();
+  m.jobs[1].bullets = [];
+  const r = checkAnswer(reply({ add: [{ job: 'J2', text: 'Wrote dbt models for the usage report', reason: 'Shows dbt' }] }), m,
+    { level: 2, notes: NOTES });
+  assert.deepEqual(r.adds, []);
+  assert.ok(warned(r, 'Litware — Data Analyst'));
+});

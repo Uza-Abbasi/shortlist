@@ -144,6 +144,7 @@
   </div>
   <div id="footAsk" class="footer hidden">
     <button id="askBack">Back</button>
+    <button id="askReview" class="hidden">Back to review</button>
     <span class="grow"></span>
     <button class="primary" id="checkBtn">Check reply</button>
   </div>
@@ -301,7 +302,7 @@
     run('askGeminiFor', [input], (r) => {
       if (!r.result.ok) {
         alertBox('Gemini\'s answer wasn\'t in the expected format. Try again, or copy the prompt into a chatbot instead.',
-          { label: 'Copy prompt instead', onclick: () => askFor(notes) });
+          { label: 'Copy prompt instead', onclick: () => { $('reply').value = ''; askFor(notes); } });
         return;
       }
       $('reply').value = r.reply;
@@ -313,18 +314,21 @@
       startReview();
     }, 'Asking Gemini… this can take up to a minute', (message) => {
       S.carry = false;
-      if (!$('stepReview').classList.contains('hidden')) alertBox(message, { label: 'Copy prompt instead', onclick: () => { S.carry = true; askFor(notes); } });
+      if (!$('stepReview').classList.contains('hidden')) alertBox(message, { label: 'Copy prompt instead', onclick: () => { S.carry = true; $('reply').value = ''; askFor(notes); } });
       else { $('jobError').textContent = message; $('jobError').classList.remove('hidden'); }
     });
   }
 
   // Builds the prompt (with the gap notes, if any) and shows the Ask step.
+  // Coming from the review (Update suggestions), Back to review returns to it.
   function askFor(notes) {
+    const fromReview = !$('stepReview').classList.contains('hidden');
     run('promptFor', [{ model: S.model, jobDescription: $('jd').value.trim(), company: $('company').value.trim(),
       role: $('role').value.trim(), level: S.level, notes }], (prompt) => {
       $('prompt').value = prompt;
       $('copyStatus').textContent = '';
       $('askNotes').classList.toggle('hidden', !notes.length);
+      $('askReview').classList.toggle('hidden', !fromReview);
       show('stepAsk');
     }, 'Building the prompt…');
   }
@@ -336,6 +340,7 @@
   $('manualBtn').addEventListener('click', () => {
     if (!checkJob(false)) return;
     S.manual = true;
+    S.carry = false; // edit-by-hand starts fresh, even after an unfinished Update suggestions
     S.viaGemini = false;
     S.geminiSig = null;
     const key = reviewKey('');
@@ -350,6 +355,7 @@
   $('copyPrompt').addEventListener('click', () => copyFrom($('prompt'), $('copyStatus'), 'Copied. Now paste it into your chatbot.'));
   $('copyFixup').addEventListener('click', () => copyFrom($('fixup'), $('fixupStatus'), 'Copied.'));
   $('askBack').addEventListener('click', () => show('stepJob'));
+  $('askReview').addEventListener('click', () => { S.carry = false; show('stepReview'); });
 
   $('checkBtn').addEventListener('click', () => {
     const reply = $('reply').value;
@@ -410,6 +416,9 @@
       if (prev) { st.choice = prev.choice; st.edit = prev.edit; st.order = prev.order; }
       return st;
     });
+    // Your own wording of a new bullet stays, even when the AI rewords its suggestion.
+    before.adds.filter((p) => p.choice === 'edit' && !S.adds.some((a) => a.job === p.job && a.text === p.text))
+      .forEach((p, k) => S.adds.push(Object.assign({}, p, { key: 'own:' + k, editing: false })));
     renderTop();
     renderCut();
     $('jobsList').innerHTML = '';

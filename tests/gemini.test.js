@@ -136,3 +136,9 @@ test('a new-format key that Google refuses gets its own message, pointing to Cop
   respond(401, { error: { code: 401, message: 'API key not valid.', status: 'UNAUTHENTICATED' } });
   assert.throws(() => g.askGemini_('P', 'fast'), /Gemini didn't accept that key/);
 });
+
+test('a request that runs out of time says so, instead of "couldn\'t reach Gemini"', () => {
+  props = { GEMINI_KEY: 'k' };
+  global.UrlFetchApp = { fetch: () => { throw new Error('Exception: Timeout: https://generativelanguage.googleapis.com/v1beta/models/x'); } };
+  assert.throws(() => g.askGemini_('P', 'thorough'), /took too long/);
+});

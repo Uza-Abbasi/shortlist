@@ -9,7 +9,8 @@
     "login": "clasp login",
     "push": "clasp push",
     "screenshots": "node tools/screenshots/take.js",
-    "demo": "node tools/demo/record.js"
+    "demo": "node tools/demo/record.js",
+    "check-dialogs": "node tools/checks/dialogs.js"
   },
   "engines": {
     "node": ">=20"
