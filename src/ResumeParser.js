@@ -188,6 +188,7 @@ function parseResume(lines, prefs) {
   // 2. Bodies run from the header to the next claimed line or section.
   const jobs = [];
   const ignored = [];
+  const taken = new Array(n).fill(false); // lines of jobs, and of entries the user marked Not a job
   drafts.forEach((d) => {
     const last = d.headerLines[d.headerLines.length - 1];
     const body = [];
@@ -223,18 +224,21 @@ function parseResume(lines, prefs) {
 
     const header = d.headerLines.map((k) => info[k].text).join(' · ');
     const key = normalizeHeader(header);
+    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k), extra);
     if (ignoredKeys.includes(key)) {
       ignored.push({ header, key, auto: false });
+      own.forEach((k) => { taken[k] = true; });
       return;
     }
-    // Under Education and similar sections, only a saved "this is a job" keeps it.
+    // Under Education and similar sections, only a saved "this is a job" keeps
+    // it. Otherwise it stays in the background text.
     const underNotAJob = isNotAJobSection_(d.section);
     if (underNotAJob && !included.includes(key)) {
       ignored.push({ header, key, auto: true });
       return;
     }
 
-    const own = d.headerLines.concat(bullets.map((b) => b.k), labels.map((l) => l.k), extra);
+    own.forEach((k) => { taken[k] = true; });
     const containers = new Set(own.map((k) => info[k].container));
     const lastLine = Math.max.apply(null, own);
     const next = info[lastLine + 1];
@@ -254,6 +258,7 @@ function parseResume(lines, prefs) {
 
   // 3. Positional IDs, assigned on every scan.
   return {
+    background: backgroundSections_(info, taken),
     jobs: jobs.map((job, j) => {
       const id = 'J' + (j + 1);
       const bullets = job.bullets.map((b, m) => ({
@@ -267,6 +272,28 @@ function parseResume(lines, prefs) {
     }),
     ignored,
   };
+}
+
+// The rest of the resume (Summary, Education, Skills…), by section, for the
+// AI to read but not change (Phase 2 review issue 7). Left out: lines before
+// the first section (the name and contact details), lines in a Title-styled
+// section, lines with an email, phone number or link, and lines of jobs or of
+// entries the user marked Not a job.
+const PRIVATE_LINE_RE = /[^\s@]+@[^\s@]+\.[^\s@]+|\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b|https?:\/\/|\bwww\./i;
+
+function backgroundSections_(info, taken) {
+  const sections = [];
+  let current = null;
+  info.forEach((x, k) => {
+    if (x.section) {
+      current = x.titleLike ? null : { heading: x.text, lines: [] };
+      if (current) sections.push(current);
+      return;
+    }
+    if (!current || x.empty || taken[k] || PRIVATE_LINE_RE.test(x.text)) return;
+    current.lines.push((x.list ? '- ' : '') + x.text);
+  });
+  return sections.filter((sec) => sec.lines.length);
 }
 
 function makeBullet_(line, marker) {

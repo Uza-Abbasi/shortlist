@@ -48,6 +48,18 @@ RESUME
   [J3.B1] Researched competitor deposit pricing across 20 regional banks
   [J3.B2] Organized team files and meeting notes
 
+BACKGROUND (the rest of the resume: use it for context and gaps, but don't suggest changes to it)
+SUMMARY
+Strategy and operations analyst with 8 years in homebuilding and consumer foods, focused on pricing, financial modeling and process improvement.
+
+EDUCATION
+State University — B.S. Finance
+2014 – 2018
+- Dean's List, 6 semesters
+
+SKILLS
+Excel, Power BI, financial modeling, pricing analysis, Smartsheet
+
 JOB POSTING
 Company: Adventure Works Communities
 Role: Senior Pricing Analyst

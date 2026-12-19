@@ -24,7 +24,7 @@ It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (te
 | Display and run third-party web content in prompts and sidebars inside Google applications | show Shortlist's own pop-up windows |
 | Connect to an external service | nothing yet: it's for the upcoming Gemini mode. Google asks for every permission at once. |
 
-Shortlist never edits your original resume, and in copy-paste mode it sends nothing anywhere. The only text that leaves Google is the prompt you paste into a chatbot yourself.
+Shortlist never edits your original resume, and in copy-paste mode it sends nothing anywhere. The only text that leaves Google is the prompt you paste into a chatbot yourself. The prompt holds your jobs and bullets, plus your other sections (like Summary, Education and Skills) for context. It leaves out your name and contact lines, any line with an email, phone number or link, and anything you marked **Not a job**.
 
 ## Set up (once)
 
@@ -68,7 +68,6 @@ Works now:
 Coming next:
 - **Gemini mode:** one click with a free Gemini API key, instead of copy and paste.
 - **Gap notes:** the AI's list of what the posting asks for and your resume doesn't show is shown read-only for now. Next, you'll be able to add notes ("I did use SQL at my last job") and get suggested bullets.
-- **Better context for the AI:** sending your summary, education and skills too, so the AI doesn't call your degree a gap when it isn't.
 - A permission re-check if a box was left unticked on the permission screen.
 - Setup screenshots and a demo.
 
@@ -77,7 +76,7 @@ Coming next:
 - **Table-based resumes:** when Shortlist removes lines from a table (many Google templates use one for layout), rows lose any minimum height the template set, so they shrink to fit what's left.
 - **A line right under a job's last bullet,** like "Tools: Excel, SQL", stays with that job and is removed with it. With no blank line before the next job, Shortlist keeps it with the job above when it looks like "Tools: …" or is plain text above a bold company line. Otherwise it's read as part of the next job's title, which you'll see in Settings and on the review screen. A blank line between jobs avoids this.
 - **Headings and sub-bullets stay.** Removing every job under a heading leaves the heading; removing a bullet leaves any sub-bullets under it. Remove those in the Doc.
-- **Only work experience is sent to the AI** for now, not your summary, education or skills.
+- **A summary with no heading above it** is treated like your name and contact lines and isn't sent. Give it a heading like "Summary" if you want the AI to see it.
 
 ## If the scan finds nothing
 

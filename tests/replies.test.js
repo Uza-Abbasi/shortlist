@@ -2,7 +2,8 @@
 // (what buildPrompt makes for the fictional resume and job posting) was pasted
 // into ChatGPT, Claude and Gemini, and each reply was copied with the app's own
 // Copy button. See fixtures/replies/README.md. The place names in the resume
-// and posting were changed afterwards; no reply mentions a place.
+// and posting were changed afterwards, and a BACKGROUND block was added to the
+// prompt; the replies are kept until they're captured again.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -15,7 +16,7 @@ const { parseResume, checkAnswer } = loadSrc('ResumeParser.js', 'AnswerChecker.j
 
 const FIXTURES = path.join(__dirname, 'fixtures');
 // Fingerprint of the prompt these replies answered.
-const PROMPT_SHA256_PREFIX = 'f990d7ce9c26fad7';
+const PROMPT_SHA256_PREFIX = '9540f57c8b742b7f';
 
 function readReply(name) {
   return fs.readFileSync(path.join(FIXTURES, 'replies', name + '.txt'), 'utf8');

@@ -35,6 +35,7 @@ const PROMPT_RULE_CUT_FIRST = {
 const PROMPT_RULE_NOTES = 'Use the ADDITIONAL EXPERIENCE notes to write new bullets under\n' +
   '   the best-fitting job in "add". Use only facts from the notes.';
 const PROMPT_RULE_ONLY_JSON = 'Reply with ONLY the JSON below. No other text.';
+const PROMPT_BACKGROUND = 'BACKGROUND (the rest of the resume: use it for context and gaps, but don\'t suggest changes to it)';
 
 /**
  * @param {{model, jobDescription: string, company?: string, role?: string, level: number,
@@ -62,8 +63,12 @@ function buildPrompt(input) {
     'RESUME',
     input.model.jobs.map(resumeJob_).join('\n\n'),
     '',
-    'JOB POSTING',
   ];
+  const background = input.model.background || [];
+  if (background.length) {
+    out.push(PROMPT_BACKGROUND, background.map((sec) => [sec.heading].concat(sec.lines).join('\n')).join('\n\n'), '');
+  }
+  out.push('JOB POSTING');
   const company = String(input.company || '').trim();
   const role = String(input.role || '').trim();
   if (company) out.push('Company: ' + company);

@@ -54,9 +54,11 @@ test('locked and non-removable jobs show ALWAYS KEEP', () => {
   assert.ok(text.includes('\n[J3] Contoso Bank — Analyst Intern · New York, NY · Summer 2017  (ALWAYS KEEP)\n'));
 });
 
-test('Not a job entries are left out', () => {
+test('Not a job entries are not jobs in the prompt: education is background only, and one the user marked is left out', () => {
   const text = prompt({ model: model({ ignored: ['contoso bank analyst intern new york ny'] }) });
-  assert.ok(!text.includes('State University'));
+  const jobs = text.slice(text.indexOf('RESUME'), text.indexOf('BACKGROUND'));
+  assert.ok(!jobs.includes('State University'));
+  assert.ok(text.slice(text.indexOf('BACKGROUND')).includes('State University'));
   assert.ok(!text.includes('Contoso'));
   assert.ok(!text.includes('[J3]'));
 });
@@ -124,4 +126,23 @@ test('level 1 asks for bullets only in cut_first; a missing level is level 1', (
   assert.ok(two.includes('\n6. In "cut_first", list up to 6 kept jobs or bullets to cut if the person needs space,\n'));
   assert.ok(two.includes(' "cut_first":["J#.B#","J#"]}'));
   assert.equal(prompt({ level: undefined }), one);
+});
+
+// ---------- Issue 7: the rest of the resume as background ----------
+
+test('the rest of the resume goes after the jobs as BACKGROUND, by section, without IDs', () => {
+  const text = prompt();
+  const bg = text.slice(text.indexOf('BACKGROUND'), text.indexOf('JOB POSTING'));
+  assert.ok(text.indexOf('RESUME') < text.indexOf('BACKGROUND'));
+  assert.match(bg, /^BACKGROUND \(the rest of the resume: use it for context and gaps, but don't suggest changes to it\)\n/);
+  assert.ok(bg.includes('SUMMARY\nStrategy and operations analyst with 8 years'));
+  assert.ok(bg.includes("EDUCATION\nState University — B.S. Finance\n2014 – 2018\n- Dean's List, 6 semesters"));
+  assert.ok(bg.includes('SKILLS\nExcel, Power BI'));
+  assert.ok(!/\[J\d/.test(bg));
+  assert.ok(!bg.includes('jordan.lee@example.com'));
+});
+
+test('no BACKGROUND block when the resume has nothing outside its jobs', () => {
+  const m = parseResume(number([P('Acme Corp — Analyst — 2020–2022'), LI('Built pricing models')]), {});
+  assert.ok(!prompt({ model: m }).includes('BACKGROUND'));
 });

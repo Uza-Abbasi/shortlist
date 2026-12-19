@@ -12,4 +12,6 @@ All three followed the reply format: every bullet ID appeared exactly once, with
 
 After these replies were copied, the place names in the fictional resume and the job posting were changed, and the prompt fingerprint was updated to match. Nothing else in the prompt changed, and no reply mentions a place, so the replies were kept.
 
+Later, a BACKGROUND block (the resume's summary, education and skills, for context) was added to the prompt and the fingerprint was updated again. These replies answered the prompt without it. They still test reading and checking, and will be captured again.
+
 `../../replies.test.js` checks that the checker reads each reply with no warnings. If the prompt changes, the test's prompt fingerprint no longer matches. Send the new prompt to all three chatbots again and replace these files.

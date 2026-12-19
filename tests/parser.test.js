@@ -432,3 +432,32 @@ test('company names in Heading 2 above a title line do not become sections when 
   ]);
   assert.deepEqual(model.jobs.map((j) => j.header), ['Acme Corp · Senior Analyst · 2020 – 2022', 'Beta Co · Associate · 2018 – 2020']);
 });
+
+// ---------- Issue 7: background for the AI ----------
+
+test('fictional resume: Summary, Education and Skills are background; the name and contact lines are not', () => {
+  const model = parse(fictional());
+  assert.deepEqual(model.background, [
+    { heading: 'SUMMARY', lines: [fictional()[4].text] },
+    { heading: 'EDUCATION', lines: ['State University — B.S. Finance', '2014 – 2018', "- Dean's List, 6 semesters"] },
+    { heading: 'SKILLS', lines: ['Excel, Power BI, financial modeling, pricing analysis, Smartsheet'] },
+  ]);
+});
+
+test('background leaves out lines with an email, a phone number or a link', () => {
+  const model = parse([
+    P('SUMMARY'), P('Analyst who builds models.'), P('Reach me at jo@example.com'), P('Call (555) 010-0199'),
+    P('Portfolio: https://example.com/jo'), P('www.example.com'),
+    P('EXPERIENCE'), P('Acme Corp — Analyst — 2020–2022'), LI('Built pricing models'),
+  ]);
+  assert.deepEqual(model.background, [{ heading: 'SUMMARY', lines: ['Analyst who builds models.'] }]);
+});
+
+test('background leaves out an entry the user marked Not a job, and a Title-styled name', () => {
+  const model = parse([
+    H('TITLE', 'Jordan Lee'), P('Denver, CO'),
+    P('EXPERIENCE'), P('Acme Corp — Analyst — 2020–2022'), LI('Built pricing models'),
+    P('Side Project — Builder — 2019–2020'), LI('Built a game'),
+  ], { ignored: ['side project builder'] });
+  assert.deepEqual(model.background, []);
+});

@@ -72,7 +72,7 @@
    - **Several Google accounts signed in to one browser**, which can stop Apps Script pop-ups from opening. Fix: use a browser profile or private window with just one account.
 4. **Check the scan.** Shortlist lists the jobs and bullets it found, e.g. *"Found 4 jobs, 19 bullets"*. For each job the user can tick:
    - **Always keep:** the job can never be removed, but its bullets can still change.
-   - **Not a job:** ignored entirely, so it isn't sent to the AI and is never changed (e.g. an education entry with dates).
+   - **Not a job:** never changed and never a job in the prompt (e.g. an education entry with dates). Entries Shortlist set aside on its own, under Education and similar sections, go to the AI as background text (§7); an entry the user marked Not a job isn't sent at all.
 
    These choices are saved and apply to every application.
 
@@ -236,6 +236,10 @@ RESUME
   [J1.B1] <bullet text>
   ...
 
+BACKGROUND (the rest of the resume: use it for context and gaps, but don't suggest changes to it)
+<section heading>                (only when there is background)
+<its lines; list items start with "- ">
+
 JOB POSTING
 <pasted text>
 
@@ -243,7 +247,9 @@ ADDITIONAL EXPERIENCE            (only when notes exist)
 - For gap "<requirement>": <user's note>
 ```
 
-Jobs that can't be removed (Always keep, or `removable: false`) are marked ALWAYS KEEP. Jobs marked Not a job are left out of the prompt.
+Jobs that can't be removed (Always keep, or `removable: false`) are marked ALWAYS KEEP. Jobs marked Not a job are left out of the jobs.
+
+**Background** (Phase 2 review issue 7: without it, all three chatbots called the degree a gap): every section's lines that aren't part of a job, under the section's heading, with no IDs. Left out: lines before the first section heading (the name and contact details), Title-styled sections, lines with an email, phone number or link, and entries the user marked Not a job. The Tailor screen names the sections it sends.
 
 **Gemini mode** sends the same text to `generateContent` with `responseMimeType: "application/json"` and a matching `responseJsonSchema`, so replies always parse. Settings offers two models, both as `-latest` aliases so Shortlist keeps working when Google retires a version: **Fast**, `gemini-flash-lite-latest` (the default; 1–5 seconds in risk check S4), and **Thorough**, `gemini-flash-latest` (about a minute or more on the free tier). T3.4 confirms the default with the real prompt.
 

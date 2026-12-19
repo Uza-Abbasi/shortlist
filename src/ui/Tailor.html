@@ -229,7 +229,12 @@
         S.model = data.model;
         const bullets = data.model.jobs.reduce((n, j) => n + j.bullets.length, 0);
         $('resumeName').textContent = data.resumeName;
-        $('resumeCounts').textContent = plural(data.model.jobs.length, 'job') + ', ' + plural(bullets, 'bullet');
+        // The other sections go to the AI too, for context, so say which.
+        const names = (data.model.background || []).map((sec) => sec.heading.replace(/:\s*$/, ''))
+          .map((h) => (h === h.toUpperCase() ? h.charAt(0) + h.slice(1).toLowerCase() : h));
+        const context = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+        $('resumeCounts').textContent = plural(data.model.jobs.length, 'job') + ', ' + plural(bullets, 'bullet') +
+          (context ? ', plus ' + context + ' for context' : '');
         $('companyLabel').textContent = data.fileName.includeCompany ? 'Company (used in the file name)' : 'Company (optional)';
         $('roleLabel').textContent = data.fileName.includeRole ? 'Job title (used in the file name)' : 'Job title (optional)';
         if (!document.querySelector('input[name=level]:checked')) {
