@@ -6,16 +6,19 @@
 
 /**
  * @param {object} model      from parseResume (of the copy being edited)
- * @param {{jobs?: Object<string, 'remove'>, bullets?: Object<string, {action: string, text?: string}>}} decisions
+ * @param {{jobs?: Object<string, 'remove'>, bullets?: Object<string, {action: string, text?: string}>,
+ *          adds?: Array<{job: string, text: string}>}} decisions  adds in the order the user approved them
  * @param {number|string} level  1 = bullets only (job removals are ignored), 2 = bullets and jobs
- * @return {{rewrites: Array<{i: number, text: string, marker: string}>, removals: number[]}}
- *   removals are line numbers, from the bottom up.
+ * @return {{rewrites: Array<{i: number, text: string, marker: string}>, removals: number[],
+ *           adds: Array<{job: string, after: number, text: string, marker: string}>}}
+ *   removals are line numbers, from the bottom up. Each add goes after line `after` (its job's last bullet).
  */
 function planEdits(model, decisions, level) {
   const jobDecisions = (decisions && decisions.jobs) || {};
   const bulletDecisions = (decisions && decisions.bullets) || {};
   const rewrites = [];
   const removals = new Set();
+  const removedJobs = new Set();
 
   model.jobs.forEach((job) => {
     if (Number(level) === 2 && jobDecisions[job.id] === 'remove' && !job.locked && job.removable) {
@@ -24,6 +27,7 @@ function planEdits(model, decisions, level) {
       job.bullets.forEach((b) => removals.add(b.i));
       (job.extraLines || []).forEach((i) => removals.add(i));
       if (job.trailingBlank !== null && job.trailingBlank !== undefined) removals.add(job.trailingBlank);
+      removedJobs.add(job.id);
       return;
     }
     const removed = new Set();
@@ -34,8 +38,7 @@ function planEdits(model, decisions, level) {
         removals.add(b.i);
         removed.add(b.id);
       } else if (d.action === 'rewrite' && /[\p{L}\p{N}]/u.test(String(d.text || ''))) {
-        const text = String(d.text).replace(/\s+/g, ' ').trim().replace(/^[•\-–*·▪]\s+/, '');
-        rewrites.push({ i: b.i, text, marker: b.marker || '' });
+        rewrites.push({ i: b.i, text: tidyBulletText_(d.text), marker: b.marker || '' });
       }
     });
     // A label goes only when it had bullets and every one of them is removed.
@@ -43,7 +46,21 @@ function planEdits(model, decisions, level) {
       if (l.bulletIds.length && l.bulletIds.every((id) => removed.has(id))) removals.add(l.i);
     });
   });
-  return { rewrites, removals: Array.from(removals).sort((a, b) => b - a) };
+
+  // Adds go after the job's last bullet, copying its look (design §9).
+  const adds = [];
+  ((decisions && decisions.adds) || []).forEach((a) => {
+    const job = model.jobs.find((j) => j.id === (a && a.job));
+    if (!job || removedJobs.has(job.id) || !job.bullets.length || !/[\p{L}\p{N}]/u.test(String(a.text || ''))) return;
+    const last = job.bullets[job.bullets.length - 1];
+    adds.push({ job: job.id, after: last.i, text: tidyBulletText_(a.text), marker: last.marker || '' });
+  });
+  return { rewrites, removals: Array.from(removals).sort((a, b) => b - a), adds };
+}
+
+// One line, no typed marker in front (the bullet's own marker is kept).
+function tidyBulletText_(text) {
+  return String(text).replace(/\s+/g, ' ').trim().replace(/^[•\-–*·▪]\s+/, '');
 }
 
 /** True if both models have the same jobs and bullets (IDs, headers and text). */

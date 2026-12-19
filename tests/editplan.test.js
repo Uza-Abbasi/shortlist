@@ -115,3 +115,25 @@ test('removing a job removes the lines kept with it under its last bullet', () =
   };
   assert.deepEqual(planEdits(model, { jobs: { J1: 'remove' } }, 2).removals, [4, 3, 2, 1, 0]);
 });
+
+// ---------- Gap notes: Adds (design §9) ----------
+
+test('approved adds go after their job\'s last bullet, in the order given, with its typed marker', () => {
+  const m = { jobs: [{ id: 'J1', locked: false, removable: true, headerLines: [0], labels: [], extraLines: [], trailingBlank: null,
+    bullets: [{ id: 'J1.B1', i: 1, text: 'Built models', marker: '• ' }, { id: 'J1.B2', i: 2, text: 'Ran reviews', marker: '• ' }] }] };
+  const plan = planEdits(m, { adds: [{ job: 'J1', text: '  Wrote dbt   models\n for reporting ' }, { job: 'J1', text: '• Mentored 2 analysts' }] }, 2);
+  assert.deepEqual(plan.adds, [
+    { job: 'J1', after: 2, text: 'Wrote dbt models for reporting', marker: '• ' },
+    { job: 'J1', after: 2, text: 'Mentored 2 analysts', marker: '• ' },
+  ]);
+});
+
+test('adds for a removed job, an unknown job, a job with no bullets, or with no words are dropped', () => {
+  const m = { jobs: [
+    { id: 'J1', locked: false, removable: true, headerLines: [0], labels: [], extraLines: [], trailingBlank: null, bullets: [{ id: 'J1.B1', i: 1, text: 'Built models', marker: '' }] },
+    { id: 'J2', locked: false, removable: true, headerLines: [2], labels: [], extraLines: [], trailingBlank: null, bullets: [] },
+  ] };
+  const adds = [{ job: 'J1', text: 'Wrote dbt models' }, { job: 'J2', text: 'x y' }, { job: 'J9', text: 'Led things' }, { job: 'J1', text: ' – ' }];
+  assert.deepEqual(planEdits(m, { jobs: { J1: 'remove' }, adds }, 2).adds, []);
+  assert.deepEqual(planEdits(m, { jobs: { J1: 'remove' }, adds }, 1).adds.map((a) => a.text), ['Wrote dbt models']);
+});

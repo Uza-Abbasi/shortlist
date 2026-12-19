@@ -112,10 +112,11 @@ function tailorDialogData() {
   return { needsSetup: false, resumeName: doc.getName(), level: settings.level, fileName: settings.fileName, model };
 }
 
+/** input.notes: the gap notes, [{ requirement, note }], for Update suggestions. */
 function promptFor(input) {
   return buildPrompt({
     model: input.model, jobDescription: input.jobDescription, company: input.company, role: input.role,
-    level: input.level, notes: [],
+    level: input.level, notes: input.notes || [],
   });
 }
 
@@ -123,15 +124,24 @@ function fixupMessage() {
   return buildFixupMessage();
 }
 
-/** Checks the pasted reply, and marks the words each rewrite adds. */
+/**
+ * Checks the pasted reply, and marks the words each rewrite or add brings in.
+ * An add's source is the person's notes plus that job's bullets (design §3.2).
+ */
 function checkReplyFor(input) {
-  const result = checkAnswer(input.reply, input.model, { level: input.level, notes: [] });
+  const notes = input.notes || [];
+  const result = checkAnswer(input.reply, input.model, { level: input.level, notes });
   if (!result.ok) return { result, marks: {} };
   const marks = {};
   input.model.jobs.forEach((job) => job.bullets.forEach((b) => {
     const s = result.bullets[b.id];
     if (s && s.action === 'rewrite') marks[b.id] = markAddedWords(b.text, s.text);
   }));
+  const noteText = notes.map((n) => String((n && n.note) || '')).join(' ');
+  result.adds.forEach((a, k) => {
+    const job = input.model.jobs.find((j) => j.id === a.job);
+    marks['add:' + k] = markAddedWords([noteText].concat(job.bullets.map((b) => b.text)).join(' '), a.text);
+  });
   return { result, marks };
 }
 

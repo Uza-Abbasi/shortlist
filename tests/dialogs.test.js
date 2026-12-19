@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { loadSrc } = require('./helpers/loadSrc');
 const { P, number, fictional } = require('./helpers/lines');
 
-const g = loadSrc('SettingsModel.js', 'Links.js', 'FileNamer.js', 'ResumeParser.js', 'Dialogs.js');
+const g = loadSrc('SettingsModel.js', 'Links.js', 'FileNamer.js', 'ResumeParser.js', 'PromptBuilder.js', 'AnswerChecker.js', 'WordMarks.js', 'Dialogs.js');
 
 const LINK = 'https://docs.google.com/document/d/' + 'a'.repeat(30) + '/edit';
 let lines = [];
@@ -99,4 +99,25 @@ test('a folder the user can edit is saved', () => {
   } finally {
     delete global.Session;
   }
+});
+
+// ---------- Gap notes: Update suggestions ----------
+
+const NOTE = { requirement: 'dbt experience', note: 'Wrote dbt models for the monthly usage report' };
+
+test('the prompt carries the gap notes', () => {
+  const model = g.parseResume(number(fictional()), {});
+  const text = g.promptFor({ model, jobDescription: 'Senior Product Analyst', level: 2, notes: [NOTE] });
+  assert.ok(text.includes('ADDITIONAL EXPERIENCE\n- For gap "dbt experience": Wrote dbt models for the monthly usage report'));
+});
+
+test('checking a reply with notes keeps its adds and marks the words they add', () => {
+  const model = g.parseResume(number(fictional()), {});
+  const reply = JSON.stringify({ jobs: [], bullets: [{ id: 'J1.B1', action: 'keep' }], gaps: [], cut_first: [],
+    add: [{ job: 'J1', text: 'Wrote dbt models for the monthly usage report used by 12 teams', reason: 'From your note' }] });
+  const r = g.checkReplyFor({ reply, model, level: 2, notes: [NOTE] });
+  assert.equal(r.result.adds.length, 1);
+  // "used by" and "12" are in J1's own bullets ("used by executives", "12 markets"); J1 says "team", not "teams".
+  assert.deepEqual(r.marks['add:0'].filter((m) => m.added).map((m) => m.text), ['teams']);
+  assert.deepEqual(r.result.adds[0].flags, []);
 });

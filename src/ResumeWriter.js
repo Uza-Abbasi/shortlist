@@ -36,6 +36,12 @@ function writeTailored_(settings, input) {
     }
     const plan = planEdits(copyModel, input.decisions, input.level);
     plan.rewrites.forEach((r) => replaceText_(read.elements[r.i], r.text, r.marker));
+    // Adds go after rewrites, so a rewritten last bullet's look is the one
+    // copied. A job's adds follow each other in the order they were approved.
+    const lastAdded = {};
+    plan.adds.forEach((a) => {
+      lastAdded[a.job] = addBulletAfter_(lastAdded[a.job] || read.elements[a.after], a.text, a.marker);
+    });
     plan.removals.forEach((i) => removeParagraph_(read.elements[i]));
     doc.saveAndClose();
 
@@ -113,6 +119,19 @@ function replaceText_(paragraph, newText, marker) {
   const tailTo = raw.length - 1 + newText.length;
   if (tailTo >= tailFrom) text.deleteText(tailFrom, tailTo);
   if (at > start) text.deleteText(start, at - 1);
+}
+
+// Design §9: a copy of the job's last bullet goes right after it, so a list
+// item keeps its list, glyph and indent and a paragraph keeps its style. Then
+// its text is replaced the way a rewrite is.
+function addBulletAfter_(element, text, marker) {
+  const parent = element.getParent();
+  const at = parent.getChildIndex(element) + 1;
+  const copy = element.copy();
+  const added = element.getType() === DocumentApp.ElementType.LIST_ITEM
+    ? parent.insertListItem(at, copy) : parent.insertParagraph(at, copy);
+  replaceText_(added, text, marker);
+  return added;
 }
 
 // Google Docs can't delete the last paragraph of the body or a table cell, so

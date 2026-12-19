@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { loadSrc } = require('./helpers/loadSrc');
 
 global.DocumentApp = { ElementType: { TABLE_CELL: 'TABLE_CELL', BODY_SECTION: 'BODY_SECTION' } };
-const { replaceText_, removeParagraph_, outputFolder_, existingNames_, writeTailored_ } =
+const { replaceText_, removeParagraph_, outputFolder_, existingNames_, writeTailored_, addBulletAfter_ } =
   loadSrc('FileNamer.js', 'EditPlan.js', 'Dialogs.js', 'ResumeWriter.js');
 
 // A paragraph whose characters each carry a font size and a link. Inserted
@@ -199,4 +199,48 @@ test('when the copy can\'t be saved in the chosen folder, Shortlist says so inst
   global.DriveApp = { getFileById: () => original, getFolderById: () => chosen };
   assert.throws(() => writeTailored_(Object.assign({}, SETTINGS, { folderId: 'f'.repeat(30) }), INPUT),
     /Can't save into that folder/);
+});
+
+// ---------- Gap notes: Adds ----------
+
+// A list item or paragraph in a container, with a sized text model, that can
+// be copied and inserted the way Google Docs does.
+function bulletIn(container, type, runs) {
+  const p = sizedParagraph(runs);
+  p.getType = () => type;
+  p.getParent = () => container;
+  p.copy = () => { const c = sizedParagraph(runs); c.getType = () => type; c.copy = p.copy; c.copiedFrom = p; return c; };
+  return p;
+}
+function docContainer() {
+  const children = [];
+  const c = {
+    children,
+    getChildIndex: (x) => children.indexOf(x),
+    insertListItem: (k, item) => { item.getParent = () => c; children.splice(k, 0, item); item.kind = 'LIST_ITEM'; return item; },
+    insertParagraph: (k, para) => { para.getParent = () => c; children.splice(k, 0, para); para.kind = 'PARAGRAPH'; return para; },
+  };
+  return c;
+}
+
+test('an added bullet is a copy of the job\'s last bullet, inserted right after it, with the new text', () => {
+  global.DocumentApp.ElementType.LIST_ITEM = 'LIST_ITEM';
+  const body = docContainer();
+  const last = bulletIn(body, 'LIST_ITEM', [['Ran weekly reviews', 11]]);
+  body.children.push({ kind: 'header' }, last, { kind: 'next job' });
+  const added = addBulletAfter_(last, 'Wrote dbt models for reporting', '');
+  assert.deepEqual(body.children.map((x) => x.kind || (x === last ? 'last' : '?')), ['header', 'last', 'LIST_ITEM', 'next job']);
+  assert.equal(added.copiedFrom, last);
+  assert.equal(added.text.getText(), 'Wrote dbt models for reporting');
+  assert.deepEqual(added.sizes(), [11]);
+});
+
+test('a paragraph bullet keeps its typed marker, and a second add goes after the first', () => {
+  const body = docContainer();
+  const last = bulletIn(body, 'PARAGRAPH', [['• Ran weekly reviews', 11]]);
+  body.children.push(last);
+  const first = addBulletAfter_(last, 'Wrote dbt models', '• ');
+  const second = addBulletAfter_(first, 'Mentored 2 analysts', '• ');
+  assert.deepEqual(body.children.map((x) => x.text.getText()), ['• Ran weekly reviews', '• Wrote dbt models', '• Mentored 2 analysts']);
+  assert.equal(second.kind, 'PARAGRAPH');
 });
