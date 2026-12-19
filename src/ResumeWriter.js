@@ -68,25 +68,35 @@ function existingNames_(folder) {
 }
 
 // Risk check S3, method B: insert the new text, then delete the old, so the
-// new text takes on the old text's formatting. A typed marker ("• ") stays.
+// new text takes on the old text's formatting. It goes inside the longest run
+// of same-format text, so an oddly formatted first word isn't copied. A typed
+// marker ("• ") stays.
 function replaceText_(paragraph, newText, marker) {
   const text = paragraph.editAsText();
   const raw = text.getText();
   const start = textStartAfterMarker(raw, marker);
-  text.insertText(start, newText);
-  const from = start + newText.length;
-  const oldLength = raw.length - start;
-  if (oldLength > 0) text.deleteText(from, from + oldLength - 1);
+  const at = rewriteInsertAt(text.getTextAttributeIndices(), raw.length, start);
+  text.insertText(at, newText);
+  const tailFrom = at + newText.length;
+  const tailTo = raw.length - 1 + newText.length;
+  if (tailTo >= tailFrom) text.deleteText(tailFrom, tailTo);
+  if (at > start) text.deleteText(start, at - 1);
 }
 
 // Google Docs can't delete the last paragraph of the body or a table cell, so
-// an empty paragraph goes after it first.
+// an empty paragraph goes after it first. In a table, the row's minimum height
+// is cleared: templates size it for their own content (Swiss: 3.68 in), which
+// leaves a gap once lines are removed.
 function removeParagraph_(paragraph) {
   const parent = paragraph.getParent();
+  const inCell = parent.getType() === DocumentApp.ElementType.TABLE_CELL;
   if (parent.getChildIndex(paragraph) === parent.getNumChildren() - 1) {
-    const type = parent.getType();
-    if (type === DocumentApp.ElementType.TABLE_CELL) parent.asTableCell().appendParagraph('');
+    if (inCell) parent.asTableCell().appendParagraph('');
     else parent.asBody().appendParagraph('');
+  }
+  if (inCell) {
+    const row = parent.asTableCell().getParentRow();
+    if (row.getMinimumHeight() > 0) row.setMinimumHeight(0);
   }
   paragraph.removeFromParent();
 }

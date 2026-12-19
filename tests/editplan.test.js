@@ -64,3 +64,18 @@ test('textStartAfterMarker: where the bullet text starts in the paragraph, after
   assert.equal(textStartAfterMarker('\u200B●  Built models', '● '), 4);
   assert.equal(textStartAfterMarker('Built models', '• '), 0); // marker no longer there
 });
+
+test('rewriteInsertAt: inside the longest same-format run, so the new text looks like most of the old', () => {
+  const { rewriteInsertAt } = globalThis;
+  // Google's templates: a small "Lorem" (0-4), then the normal-size rest (5-99).
+  assert.equal(rewriteInsertAt([0, 5], 100, 0), 6);
+  // One run: just after its first character.
+  assert.equal(rewriteInsertAt([0], 40, 0), 1);
+  // Bold "$45M" in the middle: the longest plain run wins.
+  assert.equal(rewriteInsertAt([0, 30, 34], 90, 0), 35);
+  // After a typed marker "• " (text starts at 2): runs before it are ignored.
+  assert.equal(rewriteInsertAt([0, 1], 20, 2), 3);
+  // Empty text, or a one-character run: at the start.
+  assert.equal(rewriteInsertAt([], 0, 0), 0);
+  assert.equal(rewriteInsertAt([0], 1, 0), 0);
+});

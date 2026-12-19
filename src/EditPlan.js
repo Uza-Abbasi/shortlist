@@ -62,3 +62,23 @@ function textStartAfterMarker(raw, marker) {
   while (start < raw.length && /\s/.test(raw[start])) start++;
   return start;
 }
+
+/**
+ * Where to insert a rewrite so it takes on the look of most of the old text:
+ * inside the longest run of same-format text at or after `start`. Google's
+ * templates often format the first word differently (a smaller "Lorem"), so
+ * inserting at the start would copy the odd one out.
+ * @param {number[]} runStarts  Text.getTextAttributeIndices()
+ */
+function rewriteInsertAt(runStarts, length, start) {
+  const inside = (runStarts || []).filter((s) => s > start && s < length).sort((a, b) => a - b);
+  const cuts = [start].concat(inside, [length]);
+  let best = null;
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const a = cuts[k];
+    const b = cuts[k + 1];
+    if (b > a && (!best || b - a > best[1] - best[0])) best = [a, b];
+  }
+  if (!best) return start;
+  return best[1] - best[0] >= 2 ? best[0] + 1 : best[0];
+}
