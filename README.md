@@ -8,7 +8,7 @@ It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (te
 
 ## Install
 
-1. **Make a copy of the Shortlist doc:** *link coming with the first release*. Copying the doc copies Shortlist with it, into your own Google Drive.
+1. **[Make a copy of the Shortlist doc](https://docs.google.com/document/d/1xf9xKEhUfWrHXQ-kYU48MFnSO1lN80l9q_Qe668oW-E/copy)** and click **Make a copy**. Google notes that the attached Apps Script is copied too: that's Shortlist, and the copy (script included) is yours, in your own Google Drive.
 2. Open your copy. A **Shortlist** menu appears next to *Help* after a few seconds.
 3. The first time you click a Shortlist menu item, Google asks for permission (once):
    - *Authorization required* → choose your Google account.
