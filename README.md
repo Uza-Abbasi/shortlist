@@ -14,6 +14,7 @@ It works by copy and paste with an AI chatbot like ChatGPT, Claude or Gemini (te
    - *Authorization required* → choose your Google account.
    - *Google hasn't verified this app* → **Advanced** → **Go to Shortlist (unsafe)**. The warning names your own email address, because your copy of the script belongs to you. Nobody else can run it or see your files.
    - Tick **Select all** → **Continue**.
+     If you leave a box unticked, Shortlist asks again the next time you use its menu.
 
 ### What the permissions are for
 
@@ -70,7 +71,6 @@ Works now:
 - A tailored Google Doc and PDF, with duplicate names numbered "(2)", "(3)"…
 
 Coming next:
-- A permission re-check if a box was left unticked on the permission screen.
 - Setup screenshots and a demo.
 
 ## Known limits
