@@ -135,7 +135,7 @@ Every part passes around one plain-data model:
 {
   jobs: [{
     id: "J1",
-    header: "Northwind Homes · Strategy & Operations Analyst · 2021 – Present",
+    header: "Proseware · Senior Product Analyst · 2021 – Present",
     locked: true,                 // Always keep
     removable: true,              // false if the job's lines span containers (see 6.3)
     bullets: [{ id: "J1.B1", text: "...", hasInlineFormatting: false }],
@@ -174,7 +174,7 @@ These rules were revised after checking four of Google Docs' resume templates (r
   - a short line (four words or fewer) made only of common section words, ignoring case, "and", "&" and a final colon. At least one word must be a section name (Experience, Employment, History, Education, Training, Skills, Competencies, Qualifications, Projects, Summary, Profile, Awards, Honors, Achievements, Accomplishments, Certifications, Certificates, Licenses, Coursework, Languages, Volunteer, Volunteering, Leadership, Activities, Publications, Research, Teaching, Internships, Affiliations, Interests); the others may be Work, Professional, Relevant, Technical, Career, Additional, Key, Core, Selected or Other. So "Work History", "Key Skills" and "Honors and Awards" all count. A line like this that ends in a colon and sits between two list items is a label instead ("Key projects:"), unless it names a Not-a-job section ("Skills:"). This catches resumes that use bold Normal text instead of heading styles.
 
   Title and Subtitle lines count as section headings too. A section heading ends the current job and never belongs to one.
-- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Denver, CO"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
+- **Job anchor:** a non-list line containing a **date range** anywhere in the line (templates put dates with a location: "Jun 2021 – Present, Austin, TX"). Heading-styled lines count. A Normal-text line counts only if it has 12 words or fewer, so a sentence that mentions years ("Led the 2019–2021 rollout of…") doesn't start a job. Numbers in amounts and percentages ("$2,021", "20% in 2021") are not dates. The date detector handles, e.g.:
   - `2021 – Present`, `2021 - Current`, `2018–2021`, `2019–21`
   - `Jan 2020 – Mar 2022`, `January 2020 to March 2022`, `01/2020 – 03/2022`
   - `Summer 2017`, `Fall 2016`

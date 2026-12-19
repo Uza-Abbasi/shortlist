@@ -26,59 +26,59 @@ REPLY FORMAT
  "cut_first":["J#.B#","J#"]}
 
 RESUME
-[J1] Northwind Homes — Strategy & Operations Analyst · Denver, CO · 2021 – Present
-  [J1.B1] Built weekly operating reviews for the regional leadership team
-  [J1.B2] Coordinated cross-department planning for 12 new communities
-  [J1.B3] Supported the rollout of a new construction scheduling system
+[J1] Proseware — Senior Product Analyst · Austin, TX · 2021 – Present
+  [J1.B1] Built weekly product health reviews for the engineering leadership team
+  [J1.B2] Coordinated cross-team planning for 12 product launches
+  [J1.B3] Supported the rollout of a new feature flag system
   Key projects:
-  [J1.B4] Conducted consumer research with 1,200 homebuyers to guide product design for 3 new communities
-  [J1.B5] Supported due diligence for a $45M land acquisition, building the financial model used by executives
-  [J1.B6] Built product cost models that identified $2.1M in savings across 8 floor plans
-  [J1.B7] Developed pricing and sales pace models used to set base prices in 12 communities
-  [J1.B8] Automated weekly sales reporting in Excel and Power BI, saving 10 hours per week
-  [J1.B9] Led quality improvement initiative that cut warranty claims 20%
+  [J1.B4] Conducted user research with 1,200 customers to guide the redesign of 3 onboarding flows
+  [J1.B5] Supported due diligence for a $45M acquisition, building the revenue model used by executives
+  [J1.B6] Built cloud cost models that identified $2.1M in savings across 8 services
+  [J1.B7] Developed pricing and usage models used to set subscription prices in 12 markets
+  [J1.B8] Automated weekly usage reporting in SQL and Looker, saving 10 hours per week
+  [J1.B9] Led reliability initiative that cut support tickets 20%
 
-[J2] Fabrikam Foods — Financial Analyst · Boulder, CO · Jun 2018 – Mar 2021
-  [J2.B1] Built monthly forecasts for a $300M product line
-  [J2.B2] Partnered with supply chain on inventory reduction, freeing $4M in working capital
-  [J2.B3] Created variance analysis dashboards for 5 business units
-  [J2.B4] Coordinated the annual budget process across 14 cost centers
+[J2] Litware — Data Analyst · Seattle, WA · Jun 2018 – Mar 2021
+  [J2.B1] Built monthly revenue forecasts for a $300M subscription business
+  [J2.B2] Partnered with engineering on infrastructure cleanup, freeing $4M in cloud spend
+  [J2.B3] Created self-serve analytics dashboards for 5 product teams
+  [J2.B4] Coordinated the quarterly planning process across 14 engineering teams
 
-[J3] Contoso Bank — Analyst Intern · New York, NY · Summer 2017
-  [J3.B1] Researched competitor deposit pricing across 20 regional banks
+[J3] Relecloud — Software Engineering Intern · San Jose, CA · Summer 2017
+  [J3.B1] Researched competitor app features across 20 mobile products
   [J3.B2] Organized team files and meeting notes
 
 BACKGROUND (the rest of the resume: use it for context and gaps, but don't suggest changes to it)
 SUMMARY
-Strategy and operations analyst with 8 years in homebuilding and consumer foods, focused on pricing, financial modeling and process improvement.
+Product analyst with 8 years in software and online subscriptions, focused on product analytics, experiments and reporting.
 
 EDUCATION
-State University — B.S. Finance
+State University — B.S. Information Systems
 2014 – 2018
 - Dean's List, 6 semesters
 
 SKILLS
-Excel, Power BI, financial modeling, pricing analysis, Smartsheet
+SQL, Python, Looker, A/B testing, Amplitude
 
 JOB POSTING
-Company: Adventure Works Communities
-Role: Senior Pricing Analyst
+Company: Trey Research
+Role: Senior Product Analyst
 
-Adventure Works Communities — Senior Pricing Analyst (Denver, CO, hybrid)
+Trey Research — Senior Product Analyst (Austin, TX, hybrid)
 
 About the role
-Adventure Works Communities builds new single-family homes across the Mountain West. We're looking for a Senior Pricing Analyst to own pricing strategy for our communities.
+Trey Research makes project management software used by 40,000 teams. We're looking for a Senior Product Analyst to own analytics for our collaboration features.
 
 What you'll do
-- Set and adjust base prices and lot premiums for 15+ active communities
-- Build pricing and sales pace models and present recommendations to the executive team
-- Analyze competitor pricing and local market data
-- Partner with sales, construction and finance on product and margin decisions
+- Define and track product metrics for 15+ features
+- Design A/B tests and present recommendations to the product leadership team
+- Analyze user behavior and competitor products
+- Partner with engineering, design and marketing on roadmap decisions
 - Automate recurring reports and dashboards
 
 What you bring
-- 5+ years in pricing, FP&A or strategy, ideally in homebuilding or real estate
-- Advanced Excel and Power BI; SQL experience required
+- 5+ years in product analytics, data science or strategy, ideally at a software company
+- Advanced SQL and Python; dbt experience required
 - Experience leading a team or mentoring junior analysts
 - Strong written and verbal communication
-- Bachelor's degree in finance, economics or a related field
+- Bachelor's degree in computer science, statistics or a related field

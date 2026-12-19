@@ -5,43 +5,43 @@ Made-up person and companies, used for template tests, parser fixtures, prompt s
 ---
 
 JORDAN LEE
-Denver, CO · jordan.lee@example.com · (555) 010-0199
+Austin, TX · jordan.lee@example.com · (555) 010-0199
 
 SUMMARY
-Strategy and operations analyst with 8 years in homebuilding and consumer foods, focused on pricing, financial modeling and process improvement.
+Product analyst with 8 years in software and online subscriptions, focused on product analytics, experiments and reporting.
 
 EXPERIENCE
 
-Northwind Homes — Strategy & Operations Analyst
-Denver, CO · 2021 – Present
-• Built weekly operating reviews for the regional leadership team
-• Coordinated cross-department planning for 12 new communities
-• Supported the rollout of a new construction scheduling system
+Proseware — Senior Product Analyst
+Austin, TX · 2021 – Present
+• Built weekly product health reviews for the engineering leadership team
+• Coordinated cross-team planning for 12 product launches
+• Supported the rollout of a new feature flag system
 Key projects:
-• Conducted consumer research with 1,200 homebuyers to guide product design for 3 new communities
-• Supported due diligence for a $45M land acquisition, building the financial model used by executives
-• Built product cost models that identified $2.1M in savings across 8 floor plans
-• Developed pricing and sales pace models used to set base prices in 12 communities
-• Automated weekly sales reporting in Excel and Power BI, saving 10 hours per week
-• Led quality improvement initiative that cut warranty claims 20%
+• Conducted user research with 1,200 customers to guide the redesign of 3 onboarding flows
+• Supported due diligence for a $45M acquisition, building the revenue model used by executives
+• Built cloud cost models that identified $2.1M in savings across 8 services
+• Developed pricing and usage models used to set subscription prices in 12 markets
+• Automated weekly usage reporting in SQL and Looker, saving 10 hours per week
+• Led reliability initiative that cut support tickets 20%
 
-Fabrikam Foods — Financial Analyst
-Boulder, CO · Jun 2018 – Mar 2021
-• Built monthly forecasts for a $300M product line
-• Partnered with supply chain on inventory reduction, freeing $4M in working capital
-• Created variance analysis dashboards for 5 business units
-• Coordinated the annual budget process across 14 cost centers
+Litware — Data Analyst
+Seattle, WA · Jun 2018 – Mar 2021
+• Built monthly revenue forecasts for a $300M subscription business
+• Partnered with engineering on infrastructure cleanup, freeing $4M in cloud spend
+• Created self-serve analytics dashboards for 5 product teams
+• Coordinated the quarterly planning process across 14 engineering teams
 
-Contoso Bank — Analyst Intern
-New York, NY · Summer 2017
-• Researched competitor deposit pricing across 20 regional banks
+Relecloud — Software Engineering Intern
+San Jose, CA · Summer 2017
+• Researched competitor app features across 20 mobile products
 • Organized team files and meeting notes
 
 EDUCATION
 
-State University — B.S. Finance
+State University — B.S. Information Systems
 2014 – 2018
 • Dean's List, 6 semesters
 
 SKILLS
-Excel, Power BI, financial modeling, pricing analysis, Smartsheet
+SQL, Python, Looker, A/B testing, Amplitude

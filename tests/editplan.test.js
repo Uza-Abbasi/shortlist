@@ -13,8 +13,8 @@ const line = (bulletId) => model.jobs.flatMap((j) => j.bullets).find((b) => b.id
 const desc = (list) => list.slice().sort((a, b) => b - a);
 
 test('an accepted rewrite becomes a rewrite of that line', () => {
-  const plan = planEdits(model, { bullets: { 'J1.B2': { action: 'rewrite', text: 'Led cross-department planning' } } });
-  assert.deepEqual(plan.rewrites, [{ i: line('J1.B2'), text: 'Led cross-department planning', marker: '' }]);
+  const plan = planEdits(model, { bullets: { 'J1.B2': { action: 'rewrite', text: 'Led cross-team planning' } } });
+  assert.deepEqual(plan.rewrites, [{ i: line('J1.B2'), text: 'Led cross-team planning', marker: '' }]);
   assert.deepEqual(plan.removals, []);
 });
 
@@ -50,7 +50,7 @@ test('sameResume: true for the same jobs and bullets, false when anything change
   const again = parseResume(number(fictional()), {});
   assert.equal(sameResume(model, again), true);
   const edited = number(fictional());
-  edited[11] = Object.assign({}, edited[11], { text: 'Coordinated planning for 13 new communities' });
+  edited[11] = Object.assign({}, edited[11], { text: 'Coordinated planning for 13 product launches' });
   assert.equal(sameResume(model, parseResume(edited, {})), false);
   const longer = number(fictional().concat([]));
   longer.splice(12, 0, Object.assign({}, longer[12], { text: 'A new bullet' }));
@@ -95,10 +95,10 @@ test('rewriteInsertAt: a linked run is never the one copied, unless the whole te
 
 test('a marker typed at the start of an edit is not doubled', () => {
   const plan = planEdits(model, { bullets: {
-    'J1.B2': { action: 'rewrite', text: '• Led cross-department planning' },
+    'J1.B2': { action: 'rewrite', text: '• Led cross-team planning' },
     'J1.B3': { action: 'rewrite', text: '- Supported the rollout' },
   } });
-  assert.deepEqual(plan.rewrites.map((r) => r.text), ['Led cross-department planning', 'Supported the rollout']);
+  assert.deepEqual(plan.rewrites.map((r) => r.text), ['Led cross-team planning', 'Supported the rollout']);
 });
 
 test('at level 1, job removals are ignored even if they reach the writer', () => {

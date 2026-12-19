@@ -43,7 +43,7 @@ test('saving a custom output folder that is in the trash is refused', () => {
 
 test('changing the resume and saving without a scan keeps the per-job choices, as a scan does', () => {
   lines = number([P('JORDAN LEE')]);
-  const prefs = { locked: ['northwind homes strategy operations analyst denver co'], ignored: ['state university b s finance'], included: [] };
+  const prefs = { locked: ['proseware senior product analyst austin tx'], ignored: ['state university b s information systems'], included: [] };
   const saved = g.loadSettings_;
   g.loadSettings_ = () => g.normalizeSettings({ resumeId: 'c'.repeat(30), prefs });
   try {

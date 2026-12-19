@@ -12,23 +12,23 @@ function added(source, text) {
   return segments.filter((s) => s.added).map((s) => s.text);
 }
 
-test('real case: ChatGPT added "and pricing decisions"', () => {
+test('a phrase added in the middle: "and pricing decisions"', () => {
   assert.deepEqual(added(
-    'Conducted consumer research with 1,200 homebuyers to guide product design for 3 new communities',
-    'Conducted consumer research with 1,200 homebuyers to guide product and pricing decisions for 3 new communities'),
+    'Conducted user research with 1,200 customers to guide product design for 3 onboarding flows',
+    'Conducted user research with 1,200 customers to guide product and pricing decisions for 3 onboarding flows'),
   ['and pricing decisions']);
 });
 
-test('real case: Gemini added "and margin"', () => {
+test('two words added inside a phrase: "and margin"', () => {
   assert.deepEqual(added(
-    'Built product cost models that identified $2.1M in savings across 8 floor plans',
-    'Built product cost and margin models that identified $2.1M in savings across 8 floor plans'),
+    'Built cloud cost models that identified $2.1M in savings across 8 services',
+    'Built cloud cost and margin models that identified $2.1M in savings across 8 services'),
   ['and margin']);
 });
 
 test('reordering, case, punctuation and hyphens mark nothing', () => {
-  assert.deepEqual(added('Built monthly forecasts for a $300M product line', 'For a $300M product line, built monthly forecasts.'), []);
-  assert.deepEqual(added('Led quality improvement initiative', 'led quality-improvement initiative'), []);
+  assert.deepEqual(added('Built monthly revenue forecasts for a $300M subscription business', 'For a $300M subscription business, built monthly revenue forecasts.'), []);
+  assert.deepEqual(added('Led reliability improvement initiative', 'led reliability-improvement initiative'), []);
 });
 
 test('numbers count as words, written the same way', () => {

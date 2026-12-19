@@ -1,7 +1,7 @@
 /**
  * Shortlist — file namer (pure: no Google services).
  * Names the tailored Doc and PDF from the Settings choices (design §3.1),
- * e.g. "Jordan Lee Resume – Adventure Works – 12.18.2026".
+ * e.g. "Jordan Lee Resume – Trey Research – 12.18.2026".
  */
 
 const NAME_SEPARATOR = ' – ';

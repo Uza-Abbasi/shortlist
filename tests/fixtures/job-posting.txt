@@ -1,18 +1,18 @@
-Adventure Works Communities — Senior Pricing Analyst (Denver, CO, hybrid)
+Trey Research — Senior Product Analyst (Austin, TX, hybrid)
 
 About the role
-Adventure Works Communities builds new single-family homes across the Mountain West. We're looking for a Senior Pricing Analyst to own pricing strategy for our communities.
+Trey Research makes project management software used by 40,000 teams. We're looking for a Senior Product Analyst to own analytics for our collaboration features.
 
 What you'll do
-- Set and adjust base prices and lot premiums for 15+ active communities
-- Build pricing and sales pace models and present recommendations to the executive team
-- Analyze competitor pricing and local market data
-- Partner with sales, construction and finance on product and margin decisions
+- Define and track product metrics for 15+ features
+- Design A/B tests and present recommendations to the product leadership team
+- Analyze user behavior and competitor products
+- Partner with engineering, design and marketing on roadmap decisions
 - Automate recurring reports and dashboards
 
 What you bring
-- 5+ years in pricing, FP&A or strategy, ideally in homebuilding or real estate
-- Advanced Excel and Power BI; SQL experience required
+- 5+ years in product analytics, data science or strategy, ideally at a software company
+- Advanced SQL and Python; dbt experience required
 - Experience leading a team or mentoring junior analysts
 - Strong written and verbal communication
-- Bachelor's degree in finance, economics or a related field
+- Bachelor's degree in computer science, statistics or a related field
